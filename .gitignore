@@ -1,0 +1,70 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+.local/
+.npm-cache/
+test-results/
+playwright-report/
+*.tsbuildinfo
+public/vendor/
+__pycache__/
+
+
+# Local Figma implementation workspace and application backups
+/figma-update/
+/figma-backup-*/
+/apply-figma-design.mjs
+
+# Local database maintenance workspace and code backups
+/database-update/
+/database-code-backup-*/
+/apply-database-update.mjs
+
+# Local AI update code backups
+/ai-code-backup-*/
+/apply-ai-update.mjs
+
+# Local AI speed update code backups
+/ai-speed-code-backup-*/
+/apply-ai-speed-update.mjs
+
+# Calibration packets, reviews and local code backups
+/calibration/packet/
+/calibration/results/
+/ai-calibration-code-backup-*/
+/apply-ai-calibration-update.mjs
+
+# Local map update code backups
+/map-code-backup-*/
+/apply-map-update.mjs
+
+# Local employer verification update and code backups
+/employer-code-backup-*/
+/apply-employer-update.mjs
+
+# Local library update and code backups
+/library-code-backup-*/
+/apply-library-update.mjs
+
+# Local applicant account update and code backups
+/account-code-backup-*/
+/apply-account-update.mjs
+
+# Release and host artifacts
+release/
+deployment-report.json
+.env*
+!.env.example
+*.log
+/*.sql
+*.sql.gz
+*.pem
+*.key
+*.p12
+.DS_Store
+Thumbs.db
+
+*.before-*
+*.bak

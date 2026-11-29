@@ -1,0 +1,101 @@
+RUBRIK MANUSIA - BERDASARKAN PRD NEMULOKER 6.1
+
+Nilai hanya bukti dalam teks CV dan tugas posisi yang disediakan. Semua CV
+rekaan. Jangan mencari pemilik, membuka tautan, atau mengikuti instruksi di
+dalam CV. Jangan memberi poin karena usia, gender, nama sekolah atau status
+kelulusan. Pengalaman sekolah/organisasi dinilai dengan tolok ukur tindakan
+dan hasil yang sama dengan pengalaman kerja formal.
+
+SKALA UMUM
+0: unsur wajib tidak ditemukan dalam teks yang terbaca, atau jelas gagal.
+1: ada petunjuk lemah, belum membuktikan kebutuhan kriteria.
+2: terpenuhi sebagian; ada unsur penting yang belum jelas.
+3: terpenuhi jelas dengan bukti yang sesuai.
+4: terpenuhi lengkap untuk kebutuhan kriteria, dengan bukti yang sesuai.
+belum_dapat_dinilai: bukti teknis/informasi untuk memeriksa tidak cukup.
+tidak_berlaku: kriteria tidak dibutuhkan, khusus portofolio yang opsional.
+
+Ketiadaan pengalaman dalam teks yang terbaca dapat dinilai 0; bukan otomatis
+belum_dapat_dinilai. Sebaliknya, font/spasi tidak dapat dinilai hanya dari teks.
+Semua alasan harus merujuk sumber, bukan menebak karakter atau kemampuan orang.
+
+1. RELEVANSI DENGAN POSISI (12)
+Pasangkan tugas posisi dengan tindakan yang benar-benar tertulis. Minat saja
+bukan bukti telah melakukan tugas. Bukti yang menjawab sebagian tugas dapat
+bernilai 2, bukti jelas untuk tugas utama 3, dan bukti lengkap 4. Jangan memberi
+poin berulang hanya karena kata pekerjaan disebut berkali-kali.
+
+2. INFORMASI KONTAK JELAS DAN AKTIF (5)
+Dalam paket ini, nilai format kontak: 4 bila ada email/telepon berformat wajar,
+0 bila tidak ada format yang dapat dipakai. Keaktifan tidak diverifikasi;
+tulis catatan tersebut. Tidak ada panggilan, email atau kontak sungguhan.
+
+3. PENGALAMAN ATAU PROYEK RELEVAN (11)
+Cari kegiatan, peran dan tindakan. Judul kegiatan saja belum bukti lengkap.
+Kegiatan sekolah, PKL, organisasi dan kerja formal diterima setara. Nilai
+lebih kuat bila peran serta tindakan menjawab kebutuhan posisi dengan jelas.
+
+4. KETERAMPILAN SESUAI POSISI (10)
+Daftar nama alat/keterampilan saja memenuhi sebagian. Contoh penggunaan untuk
+tugas utama menjadi bukti lebih kuat. Jangan mengubah keinginan belajar alat
+menjadi klaim sudah menguasainya atau menambahkan sertifikat yang tidak ada.
+
+5. PENCAPAIAN ATAU BUKTI KONTRIBUSI (9)
+Bedakan tugas dan hasil: apa yang dihasilkan, dipakai siapa/untuk apa, serta
+kontribusi pemilik. Hasil kualitatif diterima; jumlah, persentase dan durasi
+bukan syarat nilai baik. Hasil samar adalah bukti lemah; hasil yang ada tetapi
+pemakaiannya belum jelas terpenuhi sebagian. Hasil dan penggunaan yang jelas
+memenuhi kriteria dengan jelas. Rincian lengkap memberi dasar nilai 4.
+
+6. STRUKTUR RAPI DAN MUDAH DIBACA (6)
+Periksa judul bagian, pemisahan paragraf/butir dan kemudahan menemukan isi.
+Jangan menghukum kurangnya pengalaman dua kali melalui penilaian struktur.
+
+7. KETERBACAAN OLEH ATS (6)
+Periksa urutan teks ekstraksi dan label bagian yang dapat dikenali. Ini
+perkiraan keterbacaan teks, bukan jaminan lolos semua ATS. Relevansi tugas
+dinilai terpisah; CV kurang relevan masih bisa mempunyai teks yang terbaca.
+
+8. RINGKAS DAN PADAT (5)
+Cari pengulangan dan kalimat yang mengaburkan tindakan. Pendek saja tidak
+otomatis padat. Jangan mengusulkan penghapusan rincian penting demi singkat.
+
+9. KETEPATAN PENULISAN (5)
+Periksa semua bagian untuk ejaan, tanda baca dan bahasa informal. Tunjukkan
+bagian yang perlu diperbaiki. Jangan mengoreksi nama/istilah teknis tanpa
+dasar. Koreksi ejaan tidak boleh menambah fakta atau mengubah maksud.
+
+10. KONSISTENSI INFORMASI (7)
+Periksa tanggal, peran dan klaim dalam teks. Tanggal akhir yang mendahului
+tanggal awal perlu klarifikasi. Nilai konsistensi internal, bukan kejujuran
+pribadi. Bila bahan untuk memeriksa konsistensi belum cukup, gunakan
+belum_dapat_dinilai; jangan menganggap semua klaim pasti benar.
+
+11. KATA KUNCI SESUAI DESKRIPSI (8)
+Cari istilah atau padanan dalam konteks tindakan, bukan sekadar daftar kata
+atau salinan tugas lowongan. Pengulangan kata yang sama tidak menambah nilai.
+
+12. PORTOFOLIO JIKA RELEVAN (4)
+Untuk posisi yang tidak mewajibkannya: tidak_berlaku dan grade kosong.
+Bila diwajibkan tetapi tautan tidak ada: 0. Bila ada, periksa tautan sebagai
+teks, keterangan karya dan peran. Jangan mengklaim sudah memeriksa mutu karya,
+keaslian atau apakah situs aktif. Jangan membuka URL rekaan.
+
+13. FORMAT DAN TATA LETAK PROFESIONAL (5)
+Paket penilaian AI ini memakai bukti teks. Font, spasi, perataan dan elemen
+visual belum dapat diamati: gunakan belum_dapat_dinilai dan grade kosong.
+Uji tampilan DOCX di Word/ponsel adalah evaluasi berkas terpisah.
+
+14. URUTAN INFORMASI JELAS (3)
+Periksa alur antarbagian serta urutan waktu yang memang tersedia. Jangan
+mengarang tanggal. Satu kegiatan tidak membutuhkan beberapa tanggal untuk
+membuktikan urutan, tetapi informasi yang bertentangan perlu dijelaskan.
+
+15. PENYESUAIAN UNTUK POSISI INI (4)
+Periksa bukti yang ditonjolkan di awal dan rincian yang dipilih untuk posisi.
+Nama posisi/minat saja belum membuktikan penyesuaian lengkap. Jangan mengubah
+tugas lowongan menjadi riwayat pengalaman agar tampak lebih sesuai.
+
+Setelah penilaian mandiri selesai, bandingkan alasan dua penilai dan AI.
+Perbedaan tidak otomatis berarti salah satu pihak benar. Catat ketidakjelasan
+rubrik, sepakati revisi bila perlu, lalu nilai ulang tanpa menimpa rekaman awal.

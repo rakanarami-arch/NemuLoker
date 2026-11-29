@@ -1,0 +1,34 @@
+import { isIP } from "node:net";
+
+export function privateHost(host) {
+  const name = host.toLowerCase().replace(/^\[|\]$/g, "");
+  if (["localhost", "db", "mariadb", "ollama", "::1"].includes(name) || name.endsWith(".railway.internal")) return true;
+  if (isIP(name) === 4) {
+    const [a, b] = name.split(".").map(Number);
+    return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+  }
+  return false;
+}
+
+export function productionConfig(env = process.env) {
+  let database, origin;
+  try { database = new URL(env.DATABASE_URL); origin = new URL(env.BETTER_AUTH_URL); }
+  catch { throw Error("Isi DATABASE_URL dan BETTER_AUTH_URL dengan URL yang valid."); }
+  if (database.protocol !== "mysql:" || !database.username || !database.password || database.pathname.length < 2)
+    throw Error("DATABASE_URL harus menunjuk database MariaDB dengan kredensial dan nama database.");
+  if (origin.username || origin.password || origin.search || origin.hash || origin.pathname !== "/")
+    throw Error("BETTER_AUTH_URL harus berupa origin aplikasi tanpa path atau kredensial.");
+  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname);
+  if (origin.protocol !== "https:" && !(loopback && origin.protocol === "http:"))
+    throw Error("Domain publik memerlukan BETTER_AUTH_URL dengan HTTPS.");
+  if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32 || /change|example|build-only/i.test(env.BETTER_AUTH_SECRET))
+    throw Error("Gunakan BETTER_AUTH_SECRET acak minimal 32 karakter; simpan tetap antar-deploy.");
+  if (!loopback && !privateHost(database.hostname) && env.DATABASE_TLS !== "1")
+    throw Error("Database di luar jaringan privat memerlukan DATABASE_TLS=1.");
+  const port = Number(env.PORT || 3000);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("PORT harus 1 sampai 65535.");
+  if (!loopback && env.NEMU_MAIL_MODE === "local") throw Error("Email lokal hanya tersedia pada localhost.");
+  if (env.NEMU_MAIL_MODE === "resend" && (!env.RESEND_API_KEY || !env.NEMU_MAIL_FROM))
+    throw Error("Mode resend memerlukan RESEND_API_KEY dan NEMU_MAIL_FROM.");
+  return { port, origin: origin.origin, public: !loopback, mailReady: env.NEMU_MAIL_MODE === "resend", aiEnabled: env.NEMU_AI_ENABLED !== "0" };
+}

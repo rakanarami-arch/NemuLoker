@@ -1,0 +1,61 @@
+name: Release checks
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_DATABASE: nemuloker_test
+          MARIADB_USER: nemu
+          MARIADB_PASSWORD: ci-database-only
+          MARIADB_ROOT_PASSWORD: ci-root-only
+        ports: ['33306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-retries=30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: |
+          node scripts/configure.mjs
+          sed -i 's!^DATABASE_URL=.*!DATABASE_URL=mysql://nemu:ci-database-only@127.0.0.1:33306/nemuloker_test!' .env
+          npm ci
+          npm audit --omit=dev --audit-level=high
+          npm run db:generate
+          npm run deploy:prepare
+          npm run db:seed
+          npm run db:seed
+      - run: |
+          npm run release:check
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run test:offline
+          npm run test:production
+          npm run test:maintenance
+          npm run test:account-mail
+          npm run test:db
+          npm run test:employer-db
+          npm run test:library-db
+          npm run test:account-db
+          python scripts/test-templates.py
+          npm run build
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+          npm run test:account
+          node --env-file=.env scripts/test-cv-http.mjs
+      - name: Verify Linux image builds from clean source
+        run: docker build --tag nemuloker:ci .

@@ -1,0 +1,11 @@
+services:
+  mariadb:
+    image: mariadb:11.8
+    env_file: .env
+    ports:
+      - "127.0.0.1:33306:3306"
+    volumes:
+      - nemu_db:/var/lib/mysql
+    command: ["--character-set-server=utf8mb4","--collation-server=utf8mb4_unicode_ci"]
+volumes:
+  nemu_db: {}
