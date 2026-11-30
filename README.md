@@ -83,7 +83,7 @@ Seed membuat **20 posisi demo** dari pemberi kerja fiktif. Seed dapat dijalankan
 
 | Variable | Fungsi |
 | --- | --- |
-| `DATABASE_URL` | Koneksi MariaDB aplikasi; skema URL menggunakan `mysql://`. |
+| `DATABASE_URL` | Koneksi MariaDB lokal atau TiDB Cloud MySQL-compatible; skema URL menggunakan `mysql://`. |
 | `BETTER_AUTH_URL` | Origin aplikasi, lokal atau HTTPS publik, tanpa path tambahan. |
 | `BETTER_AUTH_SECRET` | Rahasia autentikasi acak minimal 32 karakter; pertahankan antar-deploy. |
 | `PORT` | Port server produksi; default 3000. |
@@ -94,7 +94,7 @@ Seed membuat **20 posisi demo** dari pemberi kerja fiktif. Seed dapat dijalankan
 | `OLLAMA_MODEL` | Model yang dipakai; konfigurasi bawaan `qwen3:4b`. |
 | `OLLAMA_BASE_URL` | Alamat layanan Ollama privat; default localhost port 11434. |
 | `NEMU_SEED_DEMO` | `1` mengizinkan persiapan deployment mengisi katalog demo yang kosong. |
-| `DATABASE_TLS` | `1` mengaktifkan TLS dengan verifikasi sertifikat untuk koneksi database runtime. |
+| `DATABASE_TLS` | `1` mengaktifkan TLS dengan verifikasi sertifikat untuk runtime dan migrasi. TiDB tidak memerlukan file CA lokal. |
 
 Variable tambahan dan konfigurasi sertifikat tersedia dalam [.env.example](.env.example). Simpan `.env`, password, kunci backup, CV, serta data database di luar Git.
 
@@ -236,7 +236,9 @@ Migrasi SQL disimpan dalam Git. Alat backup/pemulihan dibatasi pada database lok
 
 ## Deployment
 
-Repository menyediakan **Dockerfile** untuk aplikasi beserta Python/Poppler, **railway.toml** untuk Railway, dan **compose.deploy.yaml** untuk VPS dengan MariaDB serta Caddy. Panduan langkah demi langkah berada di [DEPLOYMENT.md](DEPLOYMENT.md). Pilihan layanan dan kapasitas perlu disesuaikan dengan anggaran tim.
+Untuk **Render Web Service + TiDB Cloud Starter/Serverless (MySQL-compatible)**, gunakan `render.yaml` atau buat Web Service Docker dari `Dockerfile`, isi environment hosting dari [.env.example](.env.example), dan gunakan Docker Command **`npm run start:render`**. Migrasi berjalan sebelum server aktif, TLS TiDB memverifikasi sertifikat tanpa file CA lokal, dan server mengikuti `PORT` Render. Panduan dan Build/Start Command untuk runtime Node tersedia di [DEPLOYMENT.md](DEPLOYMENT.md).
+
+Repository juga menyediakan **railway.toml** untuk Railway dan **compose.deploy.yaml** untuk VPS dengan MariaDB serta Caddy. Dockerfile menyertakan Python/Poppler yang dibutuhkan fitur CV. Pilihan layanan dan kapasitas perlu disesuaikan dengan anggaran tim.
 
 Server membaca environment hosting tanpa wajib file `.env`. `npm run deploy:prepare` menjalankan migrasi dan, jika `NEMU_SEED_DEMO=1`, mengisi katalog hanya saat kosong. `npm run start` membaca `PORT`. Gunakan database/volume persisten, origin HTTPS yang tepat pada `BETTER_AUTH_URL`, serta rahasia autentikasi yang tetap antar-deploy.
 

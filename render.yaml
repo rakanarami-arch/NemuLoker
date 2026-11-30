@@ -1,0 +1,30 @@
+# Render Blueprint: Web Service with Python/Poppler supplied by Dockerfile.
+# Native Node Build/Start Commands are documented in .env.example / DEPLOYMENT.md.
+services:
+  - type: web
+    name: nemuloker
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: npm run start:render
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_TLS
+        value: "1"
+      - key: BETTER_AUTH_URL
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: NEMU_SEED_DEMO
+        value: "0"
+      - key: NEMU_MAIL_MODE
+        value: disabled
+      - key: NEMU_AI_ENABLED
+        value: "0"
+      - key: OLLAMA_NO_CLOUD
+        value: "1"

@@ -1,5 +1,17 @@
 # Verifikasi rilis — 29–30 November 2026
 
+## Persiapan Render dan TiDB — 30 November 2026
+
+Konfigurasi tambahan: `render.yaml` untuk Web Service Docker Free, `start:render` untuk migrasi sebelum startup, dan konfigurasi TLS bersama untuk runtime serta Prisma. TiDB memakai `rejectUnauthorized: true`, SNI host, minimal TLS 1.2 dan `sslaccept=strict` saat migrasi, tanpa file CA tambahan. Contoh environment dan panduan Render tersedia di `.env.example` dan `DEPLOYMENT.md`.
+
+Hasil pemeriksaan lokal setelah perubahan:
+
+- Sebelas tes konfigurasi produksi/startup lulus, termasuk port 10000, TLS TiDB tanpa file CA, kredensial URL-encoded, larangan menurunkan verifikasi TLS, URL migrasi terpisah, urutan persiapan sebelum server, dan penghentian startup jika migrasi gagal. Pengujian urutan startup memakai proses fixture, bukan server Render sungguhan.
+- 22 tes Vitest, lint, TypeScript, Prisma generate dan build produksi lulus. YAML Blueprint berhasil diparse.
+- Uji migrasi pada database MariaDB sementara terpisah terhenti pada migrasi kedua: Windows menolak rename berkas tabel dengan errno 13. Tes database lanjutan tidak dijalankan. Ini tidak dihitung sebagai kelulusan migrasi terbaru atau pengujian TiDB. Instance lokal yang semula mati dinyalakan untuk tes lalu dihentikan kembali; data database utama tidak dimigrasikan.
+- Folder fixture `C:\Project_SeventX\.local\maria\nemu_render_c1209128757a` masih tertinggal setelah DROP gagal dengan izin Windows. Pembersihan folder tersebut juga ditolak pemeriksaan persetujuan otomatis karena approval sandbox tidak tersedia. Folder berada di luar repository rilis dan tidak disertakan dalam Git.
+- Docker tidak tersedia pada lingkungan agen. Build image Render/Linux terbaru, handshake TLS dan ketujuh migrasi pada TiDB Cloud, serta smoke URL publik belum dijalankan. Perlu kredensial/layanan tim untuk verifikasi hosting; tidak ada deployment atau push GitHub dari tugas ini.
+
 ## Pembaruan keamanan 30 November 2026
 
 Tim berhasil menjalankan `npm install` dan memperbarui lockfile. Output audit yang diberikan tim: `npm audit --omit=dev --audit-level=high` menghasilkan **found 0 vulnerabilities**; audit seluruh paket masih mencatat tujuh temuan moderate. Audit online tersebut dijalankan dari terminal tim, bukan dari lingkungan agen yang akses registry-nya dibatasi.

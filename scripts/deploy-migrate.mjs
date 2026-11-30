@@ -1,9 +1,9 @@
 import { spawn } from "node:child_process";
+import { migrationDatabaseUrl } from "../runtime/database-config.mjs";
 
 const action = process.argv[2] || "deploy";
 if (!["deploy", "status"].includes(action)) throw Error("Hanya migrate deploy atau status yang diizinkan.");
-const url = process.env.DATABASE_MIGRATION_URL || process.env.DATABASE_URL;
-if (!url) throw Error("DATABASE_URL belum diisi.");
+const url = migrationDatabaseUrl();
 // The backup/baseline utilities retain their separate localhost-only restrictions.
 const child = spawn(process.execPath, ["node_modules/prisma/build/index.js", "migrate", action], {
   env: { ...process.env, DATABASE_URL: url, JITI_FS_CACHE: "0", CHECKPOINT_DISABLE: "1", PRISMA_HIDE_UPDATE_MESSAGE: "1" }, windowsHide: true, stdio: ["ignore", "pipe", "pipe"],

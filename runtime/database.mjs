@@ -1,18 +1,7 @@
-import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { databaseConnectionConfig } from "./database-config.mjs";
 const require = createRequire(import.meta.url);
-const url = new URL(process.env.DATABASE_URL);
-const config = {
-  host: url.hostname,
-  port: Number(url.port || 3306),
-  user: decodeURIComponent(url.username),
-  password: decodeURIComponent(url.password),
-  database: url.pathname.slice(1),
-  connectionLimit: 8,
-  connectTimeout: 3000,
-  acquireTimeout: 5000,
-  ...(process.env.DATABASE_TLS === "1" ? { ssl: { rejectUnauthorized: true, ...(process.env.DATABASE_TLS_CA_FILE ? { ca: readFileSync(process.env.DATABASE_TLS_CA_FILE, "utf8") } : {}) } } : {}),
-};
+const config = databaseConnectionConfig();
 let prisma;
 let pool;
 if (process.env.LOCAL_MYSQL2_PATH) {

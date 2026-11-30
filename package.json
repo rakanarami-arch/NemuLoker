@@ -10,6 +10,7 @@
     "predev": "node --env-file-if-exists=.env scripts/ensure-local-db.mjs",
     "dev": "next dev --webpack -H 127.0.0.1",
     "start": "node --env-file-if-exists=.env scripts/start-production.mjs",
+    "start:render": "node --env-file-if-exists=.env scripts/start-render.mjs",
     "build": "next build --webpack",
     "lint": "eslint app components lib tests --no-warn-ignored",
     "typecheck": "tsc --noEmit",

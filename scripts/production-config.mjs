@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import { databaseTarget } from "../runtime/database-config.mjs";
 
 export function privateHost(host) {
   const name = host.toLowerCase().replace(/^\[|\]$/g, "");
@@ -11,11 +12,10 @@ export function privateHost(host) {
 }
 
 export function productionConfig(env = process.env) {
-  let database, origin;
-  try { database = new URL(env.DATABASE_URL); origin = new URL(env.BETTER_AUTH_URL); }
+  const { url: database, tls } = databaseTarget(env);
+  let origin;
+  try { origin = new URL(env.BETTER_AUTH_URL); }
   catch { throw Error("Isi DATABASE_URL dan BETTER_AUTH_URL dengan URL yang valid."); }
-  if (database.protocol !== "mysql:" || !database.username || !database.password || database.pathname.length < 2)
-    throw Error("DATABASE_URL harus menunjuk database MariaDB dengan kredensial dan nama database.");
   if (origin.username || origin.password || origin.search || origin.hash || origin.pathname !== "/")
     throw Error("BETTER_AUTH_URL harus berupa origin aplikasi tanpa path atau kredensial.");
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname);
@@ -23,7 +23,7 @@ export function productionConfig(env = process.env) {
     throw Error("Domain publik memerlukan BETTER_AUTH_URL dengan HTTPS.");
   if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32 || /change|example|build-only/i.test(env.BETTER_AUTH_SECRET))
     throw Error("Gunakan BETTER_AUTH_SECRET acak minimal 32 karakter; simpan tetap antar-deploy.");
-  if (!loopback && !privateHost(database.hostname) && env.DATABASE_TLS !== "1")
+  if (!loopback && !privateHost(database.hostname) && !tls)
     throw Error("Database di luar jaringan privat memerlukan DATABASE_TLS=1.");
   const port = Number(env.PORT || 3000);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("PORT harus 1 sampai 65535.");
