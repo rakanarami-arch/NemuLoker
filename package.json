@@ -31,6 +31,7 @@
     "test:maintenance": "node --test tests/maintenance.node.mjs",
     "test:ollama": "node --env-file-if-exists=.env scripts/test-ollama-real.mjs",
     "test:map": "node --env-file-if-exists=.env scripts/test-map.mjs",
+    "test:map-assets": "node --test tests/map-assets.node.mjs",
     "test:map-live": "node --env-file-if-exists=.env scripts/test-map-live.mjs",
     "test:employer-db": "node --env-file-if-exists=.env --test tests/employer.node.mjs",
     "test:employer-admin": "node --env-file-if-exists=.env scripts/test-employer-admin.mjs",
@@ -51,12 +52,17 @@
     "@prisma/client": "^7.0.0",
     "better-auth": "^1.4.0",
     "dotenv": "^17.2.3",
-    "maplibre-gl": "^5.0.0",
+    "maplibre-gl": "6.20.0",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "tailwindcss": "3.4.19",
     "zod": "^4.1.12"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.1"
+    }
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",

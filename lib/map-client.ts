@@ -50,6 +50,7 @@ declare global {
   }
 }
 let pending: Promise<MapLibrary> | undefined;
+let moduleAttempt=0;
 function loadStyles():Promise<void> {
   return new Promise((resolve,reject)=>{
     const existing=document.querySelector<HTMLLinkElement>("link[data-map-style]");
@@ -64,27 +65,28 @@ function loadStyles():Promise<void> {
     if(!existing)document.head.append(css);
   });
 }
-function loadScript():Promise<MapLibrary> {
+function loadModule():Promise<MapLibrary> {
   if(window.maplibregl)return Promise.resolve(window.maplibregl);
   return new Promise<MapLibrary>((resolve,reject)=>{
-    const script = document.createElement("script");
-    const failed=()=>{window.clearTimeout(timeout);script.remove();reject(new Error("Peta gagal dimuat."))};
+    let settled=false;
+    const failed=()=>{if(settled)return;settled=true;window.clearTimeout(timeout);reject(new Error("Peta gagal dimuat."))};
     const timeout=window.setTimeout(failed,15000);
-    script.src = "/vendor/maplibre-gl.js";
-    script.async = true;
-    script.onload = () => {
+    const attempt=moduleAttempt++;
+    const entry="/vendor/maplibre-gl.mjs"+(attempt?`?retry=${attempt}`:"");
+    // MapLibre 6 ships ESM. Keep the runtime module and its workers together in public/vendor.
+    void import(/* webpackIgnore: true */ entry).then(imported=>{
+      if(settled)return;
+      if(typeof imported.Map!=="function"||typeof imported.Marker!=="function"||typeof imported.NavigationControl!=="function")throw new Error("Modul peta tidak lengkap.");
+      window.maplibregl={Map:imported.Map,Marker:imported.Marker,NavigationControl:imported.NavigationControl};
+      settled=true;
       window.clearTimeout(timeout);
-      return window.maplibregl
-        ? resolve(window.maplibregl)
-        : reject(new Error("Peta gagal dimuat."));
-    };
-    script.onerror = failed;
-    document.head.append(script);
+      resolve(window.maplibregl);
+    }).catch(failed);
   });
 }
 export function loadMap(): Promise<MapLibrary> {
   if(pending)return pending;
-  const task=Promise.all([loadScript(),loadStyles()]).then(([library])=>library);
+  const task=Promise.all([loadModule(),loadStyles()]).then(([library])=>library);
   pending = task.catch((reason) => {
     pending = undefined;
     throw reason;

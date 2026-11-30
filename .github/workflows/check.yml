@@ -29,11 +29,16 @@ jobs:
         with:
           python-version: '3.13'
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
-      - run: |
+      - name: Configure isolated test database environment
+        run: |
           node scripts/configure.mjs
           sed -i 's!^DATABASE_URL=.*!DATABASE_URL=mysql://nemu:ci-database-only@127.0.0.1:33306/nemuloker_test!' .env
-          npm ci
-          npm audit --omit=dev --audit-level=high
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Generate client and prepare test database
+        run: |
           npm run db:generate
           npm run deploy:prepare
           npm run db:seed
@@ -45,6 +50,7 @@ jobs:
           npm test
           npm run test:offline
           npm run test:production
+          npm run test:map-assets
           npm run test:maintenance
           npm run test:account-mail
           npm run test:db
@@ -54,6 +60,7 @@ jobs:
           python scripts/test-templates.py
           npm run build
           npx playwright install --with-deps chromium
+          npm run test:map
           npm run test:e2e
           npm run test:account
           node --env-file=.env scripts/test-cv-http.mjs

@@ -1,4 +1,24 @@
-# Verifikasi rilis — 29 November 2026
+# Verifikasi rilis — 29–30 November 2026
+
+## Pembaruan keamanan 30 November 2026
+
+Tim berhasil menjalankan `npm install` dan memperbarui lockfile. Output audit yang diberikan tim: `npm audit --omit=dev --audit-level=high` menghasilkan **found 0 vulnerabilities**; audit seluruh paket masih mencatat tujuh temuan moderate. Audit online tersebut dijalankan dari terminal tim, bukan dari lingkungan agen yang akses registry-nya dibatasi.
+
+Pemeriksaan berkas dan paket terpasang mengonfirmasi MapLibre **6.20.0**, override Effect **3.22.1** pada @prisma/config, dan Prisma tetap **7.10.1**. Manifest dan lockfile sesuai. Pemuat browser menggunakan ESM, aset worker ikut disalin, dan bundle v5 yang sudah tidak dipakai dikeluarkan dari aset hasil instalasi.
+
+Pengujian ulang dengan paket baru:
+
+- Lint, TypeScript, build produksi, dan 22 tes Vitest lulus dengan perintah normal.
+- Prisma generate, ketujuh migrasi pada database kosong terpisah, seed 20 posisi, dan 24 tes database lulus. Database utama tidak digunakan sebagai database pengujian.
+- Tiga tes aset, lima tes konfigurasi produksi, serta lima tes aturan peta lulus.
+- Renderer MapLibre 6 sebenarnya lulus **sembilan skenario browser**: pin/filter, GPS simulasi, izin ditolak, fallback, pemulihan CSS, tanpa WebGL, kegagalan sumber pin, dan perubahan kelayakan. Basemap dikendalikan atau diblokir; ini bukan bukti tile internet sungguhan.
+- **Delapan tes Playwright menyeluruh** lulus, termasuk regresi keamanan atribusi: teks aman tetap tampil, atribut onload/ontoggle/onclick dari sumber tidak dipercaya tidak bertahan, dan penanda eksekusi tidak terpicu.
+- 17 skenario akun pelamar dan alur CV HTTP/browser terkontrol lulus. Tidak ada pengiriman email nyata atau inferensi Ollama hosting dalam pengujian ini.
+- Smoke server lokal lulus untuk healthcheck, enam halaman, dua template, dan penolakan tindakan admin tanpa sesi.
+
+Pembaruan belum memperoleh hasil GitHub Actions/Linux/Docker terbaru sebelum di-push. Deployment publik, email nyata, Ollama hosting dan GPS perangkat nyata masih perlu diverifikasi. Catatan berikut adalah hasil rilis awal 29 November; bagian yang menyebut instalasi/audit belum terverifikasi pada tanggal itu digantikan oleh hasil pembaruan di atas.
+
+## Catatan rilis awal 29 November 2026
 
 Pengujian dilakukan pada salinan rilis, dengan dependensi Node.js yang sudah terpasang dan database MariaDB 12.2.2 sementara yang terpisah dari `nemutest`. Ini bukan hasil deployment publik. Database lokal utama tidak dimigrasikan atau dihapus oleh persiapan ini.
 

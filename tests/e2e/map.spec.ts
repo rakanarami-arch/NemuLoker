@@ -1,5 +1,39 @@
 import { test, expect } from "@playwright/test";
 
+test("F11 atribusi peta mempertahankan teks tanpa atribut event berbahaya", async ({ page }) => {
+  const origin = process.env.NEMU_TEST_ORIGIN || "http://127.0.0.1:3000";
+  await page.addInitScript(() => Object.assign(window, { nemuAttributionXss: 0 }));
+  await page.route("https://tiles.openfreemap.org/**", route => route.abort());
+  await page.route("https://tiles.openfreemap.org/styles/liberty", route => route.fulfill({
+    contentType: "application/json",
+    body: JSON.stringify({
+      version: 8,
+      sources: {
+        attributionTest: {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [107.6093, -6.9175] } }] },
+          attribution: 'Atribusi uji keamanan <details open onload="window.nemuAttributionXss=1" ontoggle="window.nemuAttributionXss=1">konten tidak dipercaya</details><a href="#uji" onload="window.nemuAttributionXss=1" onclick="window.nemuAttributionXss=1">tautan uji</a>',
+        },
+      },
+      layers: [{ id: "attribution-test", type: "circle", source: "attributionTest" }],
+    }),
+  }));
+  try {
+    expect((await page.request.post("/api/profil", {
+      headers: { Origin: origin },
+      multipart: { action: "save", age: "17", education: "siswa" },
+    })).status()).toBe(200);
+    await page.goto("/lowongan/demo-01");
+    await page.getByRole("button", { name: "Peta Kota Bandung", exact: true }).click();
+    const attribution = page.locator(".maplibregl-ctrl-attrib");
+    await expect(attribution).toContainText("Atribusi uji keamanan");
+    await expect(attribution.locator("[onload], [ontoggle], [onclick]")).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { nemuAttributionXss: number }).nemuAttributionXss)).toBe(0);
+  } finally {
+    await page.request.post("/api/profil", { headers: { Origin: origin }, multipart: { action: "erase" } });
+  }
+});
+
 test("F11 MapLibre nyata, pin, GPS bergerak dan ditutup", async ({
   page,
   context,

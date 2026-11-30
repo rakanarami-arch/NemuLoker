@@ -194,6 +194,7 @@ npm.cmd run typecheck
 npm.cmd test
 npm.cmd run test:offline
 npm.cmd run test:production
+npm.cmd run test:map-assets
 npm.cmd run test:maintenance
 npm.cmd run test:account-mail
 ```
@@ -215,6 +216,8 @@ npm.cmd run test:employer-admin
 Tes browser memerlukan Chromium Playwright atau Microsoft Edge melalui `EDGE_PATH`. Pengujian memakai fixture sintetis; jangan arahkan ke database pengguna nyata. `npm.cmd run test:map-live` memeriksa tile OpenFreeMap sungguhan, sedangkan `npm.cmd run test:ollama` memerlukan Ollama dan model aktif.
 
 [TEST_REPORT.md](TEST_REPORT.md) memuat hasil lokal dan batas verifikasinya. GitHub Actions menjalankan instalasi bersih, audit dependensi, migrasi, pengujian, serta build image Linux. Keberhasilan lokal tidak menggantikan hasil CI atau uji URL publik.
+
+Pembaruan keamanan peta menggunakan MapLibre 6.20.0 dengan modul ESM dan aset worker yang disiapkan oleh postinstall. Dependensi `effect` milik `@prisma/config` diarahkan ke 3.22.1 melalui override tanpa menurunkan Prisma 7. Setelah perubahan versi pada `package.json`, jalankan `npm.cmd install` untuk memperbarui `package-lock.json`, lalu `npm.cmd audit --omit=dev --audit-level=high` dan pengujian sebelum commit. Status verifikasi pembaruan dicatat dalam TEST_REPORT.md.
 
 ## Database dan backup
 
