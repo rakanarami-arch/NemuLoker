@@ -1,6 +1,9 @@
 import { createRequire } from "node:module";
+import { join } from "node:path";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { PrismaClient } from "@prisma/client";
 import { databaseConnectionConfig } from "./database-config.mjs";
-const require = createRequire(import.meta.url);
+const require = createRequire(join(process.cwd(), "package.json"));
 const config = databaseConnectionConfig();
 let prisma;
 let pool;
@@ -12,8 +15,6 @@ if (process.env.LOCAL_MYSQL2_PATH) {
     timezone: "Z",
   });
 } else {
-  const { PrismaMariaDb } = require("@prisma/adapter-mariadb");
-  const { PrismaClient } = require("@prisma/client");
   prisma = new PrismaClient({ adapter: new PrismaMariaDb(config) });
 }
 export { prisma };
@@ -30,8 +31,8 @@ function executor(client, native) {
   };
 }
 export const db = executor(pool ?? prisma, !!pool);
-export async function transaction(fn) {
-  if (prisma) return prisma.$transaction((tx) => fn(executor(tx, false)));
+export async function transaction(fn, options) {
+  if (prisma) return prisma.$transaction((tx) => fn(executor(tx, false)), options);
   const c = await pool.getConnection();
   try {
     await c.beginTransaction();

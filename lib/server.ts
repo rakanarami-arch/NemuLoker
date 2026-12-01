@@ -1,7 +1,6 @@
 import "server-only";
 import { readProfile } from "./profile-store";
-import { pathToFileURL } from "node:url";
-import { join } from "node:path";
+import { loadCatalogShifts } from "./catalog-shifts";
 import { cookies, headers } from "next/headers";
 import { createHash, randomBytes } from "node:crypto";
 import type { Profile, Job } from "./domain";
@@ -10,12 +9,11 @@ export type DB = {
   rows: (sql: string, params?: unknown[]) => Promise<Row[]>;
   run: (sql: string, params?: unknown[]) => Promise<number>;
 };
-export async function runtime(name: "database" | "auth" | "applicant-auth") {
-  return import(
-    /* webpackIgnore: true */ pathToFileURL(
-      join(process.cwd(), "runtime", name + ".mjs"),
-    ).href
-  );
+export async function runtime(name: "database" | "auth" | "applicant-auth"): Promise<any> {
+  // Literal imports let Next/Vercel trace server modules and their dependencies.
+  if (name === "database") return import("../runtime/database.mjs");
+  if (name === "auth") return import("../runtime/auth.mjs");
+  return import("../runtime/applicant-auth.mjs");
 }
 export async function db(): Promise<DB> {
   return (await runtime("database")).db;
@@ -26,15 +24,16 @@ export async function tx<T>(fn: (s: DB) => Promise<T>): Promise<T> {
 export const parse = <T>(v: unknown): T =>
   typeof v === "string" ? JSON.parse(v) : (v as T);
 export async function jobs(s?: DB): Promise<Job[]> {
-  const rows = await (s ?? (await db())).rows(
+  const connection = s ?? (await db());
+  const rows = await connection.rows(
     `SELECT j.*, e.name AS company, e.verified, r.light,r.students,r.channel,
-    site.city,site.address,site.lat,site.lng,site.confirmed,
-    (SELECT JSON_ARRAYAGG((SELECT JSON_ARRAYAGG(JSON_OBJECT('day',w.dayIndex,'start',w.startMinute,'end',w.endMinute) ORDER BY w.dayIndex,w.startMinute) FROM job_shift_windows w WHERE w.optionId=o.id) ORDER BY o.ordinal) FROM job_shift_options o WHERE o.jobId=j.id) AS options
+    site.city,site.address,site.lat,site.lng,site.confirmed
     FROM jobs j JOIN employers e ON j.employerId=e.id
     LEFT JOIN job_reviews r ON r.jobId=j.id AND r.version=j.version
     LEFT JOIN job_worksites site ON site.id=(SELECT MIN(ws.id) FROM job_worksites ws WHERE ws.jobId=j.id)
     ORDER BY j.id`,
   );
+  const shifts = rows.length ? await loadCatalogShifts(connection) : new Map();
   return rows.map(
     (r) =>
       ({
@@ -42,7 +41,7 @@ export async function jobs(s?: DB): Promise<Job[]> {
         channel: !!r.channel,
         light: !!r.light,
         students: r.students === null ? null : !!r.students,
-        shifts: r.options ? parse(r.options) : [],
+        shifts: shifts.get(String(r.id)) ?? [],
         city: r.city ?? "Belum dicantumkan",
         address: r.address ?? "Belum dicantumkan",
         lat: r.lat ?? null,

@@ -53,6 +53,7 @@ __pycache__/
 /apply-account-update.mjs
 
 # Release and host artifacts
+.vercel/
 release/
 deployment-report.json
 .env*
@@ -68,3 +69,4 @@ Thumbs.db
 
 *.before-*
 *.bak
+.vercel

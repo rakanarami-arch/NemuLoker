@@ -16,4 +16,11 @@ for (const pathname of ["/api/health", "/", "/lowongan", "/profil", "/template-c
 }
 const probe = await fetch(new URL("/api/admin", base), { method: "POST", headers: { Origin: base.origin }, signal: AbortSignal.timeout(20000), redirect: "manual" });
 assert.ok([401, 403].includes(probe.status), "Admin harus menolak pengunjung tanpa sesi.");
-console.log("LULUS admin menolak pengunjung; smoke test tidak membuat akun atau mengirim email.");
+console.log("LULUS admin menolak pengunjung tanpa sesi.");
+const guest = await fetch(new URL("/api/guest", base), { method: "POST", headers: { Origin: base.origin, "Content-Type": "application/x-www-form-urlencoded" }, body: "", signal: AbortSignal.timeout(20000), redirect: "manual" });
+assert.equal(guest.status, 303, "Tombol guest harus mengalihkan POST ke daftar lowongan.");
+assert.equal(guest.headers.get("location"), new URL("/lowongan", base).href, "Tujuan guest harus pada origin production yang sama.");
+assert.equal((await guest.arrayBuffer()).byteLength, 0, "Respons redirect guest harus kosong.");
+const forbidden = await fetch(new URL("/api/guest", base), { method: "POST", headers: { Origin: "https://invalid.example" }, signal: AbortSignal.timeout(20000), redirect: "manual" });
+assert.equal(forbidden.status, 403, "Guest harus menolak POST dari origin berbeda.");
+console.log("LULUS POST guest anonim, tujuan redirect dan penolakan origin berbeda; tidak membuat akun atau mengirim email.");

@@ -44,9 +44,12 @@
     "mail:local": "node --env-file-if-exists=.env scripts/local-account-mail.mjs",
     "db:generate": "prisma generate",
     "deploy:prepare": "node --env-file-if-exists=.env scripts/deploy-prepare.mjs",
+    "deploy:vercel": "node scripts/deploy-vercel.mjs",
+    "db:password": "node scripts/set-tidb-password.mjs",
     "test:production": "node --test tests/production.node.mjs",
     "release:check": "node scripts/check-release.mjs",
-    "deploy:smoke": "node scripts/deploy-smoke.mjs"
+    "deploy:smoke": "node scripts/deploy-smoke.mjs",
+    "diagnose:production": "node scripts/diagnose-production.mjs"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "^7.0.0",
@@ -61,6 +64,7 @@
     "zod": "^4.1.12"
   },
   "overrides": {
+    "cross-spawn": "7.1.1",
     "@prisma/config": {
       "effect": "3.22.1"
     }

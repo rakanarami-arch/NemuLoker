@@ -82,7 +82,7 @@ try {
         await recordPlacement(s, id, details);
       }
     }
-  });
+  }, { maxWait: 20000, timeout: 60000 });
   console.log(
     "Posisi demo:",
     Number(

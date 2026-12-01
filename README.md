@@ -236,6 +236,8 @@ Migrasi SQL disimpan dalam Git. Alat backup/pemulihan dibatasi pada database lok
 
 ## Deployment
 
+Konfigurasi **Vercel production + TiDB Cloud** tersedia pada `vercel.json`: Prisma generate dijalankan sebelum Next build. Tim berhasil menyinkronkan schema, mengisi 20 posisi demo, dan melakukan deployment production ke **https://nemu-loker.vercel.app**. Setelah pembaruan cross-spawn 7.1.1, audit runtime menghasilkan nol kerentanan dan smoke production terbaru termasuk POST guest anonim lulus. Diagnosis protokol tersedia melalui `npm.cmd run diagnose:production`. Langkah deployment dan batas verifikasi ada di [DEPLOYMENT.md](DEPLOYMENT.md). Proses CV berbasis Python/Poppler dan maintenance terjadwal masih memerlukan penyesuaian untuk Vercel; AI serta email belum diaktifkan.
+
 Untuk **Render Web Service + TiDB Cloud Starter/Serverless (MySQL-compatible)**, gunakan `render.yaml` atau buat Web Service Docker dari `Dockerfile`, isi environment hosting dari [.env.example](.env.example), dan gunakan Docker Command **`npm run start:render`**. Migrasi berjalan sebelum server aktif, TLS TiDB memverifikasi sertifikat tanpa file CA lokal, dan server mengikuti `PORT` Render. Panduan dan Build/Start Command untuk runtime Node tersedia di [DEPLOYMENT.md](DEPLOYMENT.md).
 
 Repository juga menyediakan **railway.toml** untuk Railway dan **compose.deploy.yaml** untuk VPS dengan MariaDB serta Caddy. Dockerfile menyertakan Python/Poppler yang dibutuhkan fitur CV. Pilihan layanan dan kapasitas perlu disesuaikan dengan anggaran tim.
