@@ -61,4 +61,3 @@ test("account storage accepts enabled synthetic identities while rejecting unver
     }
   }finally{if(previous===undefined)delete process.env.NEMU_DEMO_ACCOUNTS;else process.env.NEMU_DEMO_ACCOUNTS=previous}
 });
-
