@@ -23,7 +23,7 @@ function throttle(action:string,address:string){
   const current=counts.get(key),row=current&&current.until>now?current:{count:0,until:now+(action==="sign-in/email"?60000:600000)};
   row.count++;counts.set(key,row);return row.count<=(action==="sign-in/email"?10:4);
 }
-const fail=(message:string,status:number)=>Response.json({message},{status,headers:privateHeaders});
+const fail=(message:string,status:number,code?:string)=>Response.json({message,...(code?{code}:{})},{status,headers:privateHeaders});
 async function handle(req:Request){
   const original=new URL(req.url),action=original.pathname.replace("/api/pelamar-auth/","");
   const isVerify=action==="verify-email",isResetCallback=/^reset-password\/[a-zA-Z0-9_-]{16,256}$/.test(action);
@@ -38,7 +38,7 @@ async function handle(req:Request){
       const reader=req.body?.getReader();if(!reader)return fail("Formulir kosong.",400);let size=0;const chunks:Uint8Array[]=[];
       for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>16384){await reader.cancel();return fail("Formulir terlalu besar.",413)}chunks.push(value)}
       const schema=forms[action as keyof typeof forms],parsed=schema.safeParse(JSON.parse(Buffer.concat(chunks).toString("utf8")));
-      if(!parsed.success)return fail("Periksa nama, email, kata sandi dan konfirmasi formulir.",400);body=parsed.data;
+      if(!parsed.success)return fail("Periksa nama, email, kata sandi dan konfirmasi formulir.",400,"INVALID_FORM");body=parsed.data;
       if(body.email&&!throttle(action,body.email))return fail("Terlalu banyak percobaan untuk email ini. Coba lagi beberapa menit lagi.",429);
       demoSignup=action==="sign-up/email"&&demoAccountsEnabled()&&isDemoEmail(body.email);
       if(body.email&&isDemoEmail(body.email)&&!demoAccountsEnabled())return fail("Mode akun demo belum diaktifkan.",403);
@@ -65,7 +65,7 @@ async function handle(req:Request){
     if(action==="sign-up/email"&&response.ok){
       const created=await response.clone().json();
       const consentSaved=await database.db.run("INSERT INTO applicant_consents (userId,policyVersion,acceptedAt) SELECT id,?,UTC_TIMESTAMP(3) FROM user WHERE id=? AND email=? AND role='applicant' ON DUPLICATE KEY UPDATE userId=VALUES(userId)",[demoSignup?"account-demo-v1-seven-days":"account-v1-profile24",created.user.id,body.email]);
-      if(demoSignup&&Number(consentSaved)===0)return fail("Nama pengguna demo sudah dipakai. Pilih nama lain atau masuk dengan kata sandi akun tersebut.",409);
+      if(demoSignup&&Number(consentSaved)===0)return fail("Nama pengguna demo sudah dipakai. Pilih nama lain atau masuk dengan kata sandi akun tersebut.",409,"DEMO_USERNAME_TAKEN");
     }
     if(action==="sign-in/email"&&response.ok){
       const headers=new Headers(req.headers),issued=response.headers.getSetCookie().map(row=>row.split(";")[0]);headers.set("cookie",issued.join("; "));

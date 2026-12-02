@@ -1,9 +1,15 @@
 import {test,expect} from "vitest";
 import {memoryAdapter} from "better-auth/adapters/memory";
 import {createApplicantAuth} from "../runtime/applicant-auth-config.mjs";
-import {applicantAccountAllowed,demoLoginEmail,isDemoEmail} from "../lib/account-policy.mjs";
+import {applicantAccountAllowed,demoLoginEmail,demoSignupEmail,isDemoEmail} from "../lib/account-policy.mjs";
 import {ensureAccountOwner} from "../runtime/applicant-data.mjs";
 const origin="http://127.0.0.1:3000",password="fixture-password-12-characters";
+test("demo signup takes a username rather than an email, while login still supports verified email identities",()=>{
+  for(const value of ["rakan.demo@example","rakan.demo","user@example.test","ab","a".repeat(33)])
+    expect(()=>demoSignupEmail(value)).toThrow("nama pengguna");
+  expect(demoSignupEmail("  RAKAN_DEMO  ")).toBe("rakan_demo@demo.nemuloker.test");
+  expect(demoLoginEmail("verified@example.test")).toBe("verified@example.test");
+});
 function setup(enabled="1"){
   const store:Record<string,any[]>={user:[],account:[],session:[],verification:[]},mail:any[]=[];
   const env={BETTER_AUTH_URL:origin,BETTER_AUTH_SECRET:"s".repeat(48),NEMU_DEMO_ACCOUNTS:enabled};
