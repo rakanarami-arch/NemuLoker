@@ -3,6 +3,7 @@ import { parseEnv } from "node:util";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { productionConfig } from "./production-config.mjs";
+import {aiTransport,privateWorkerConfig} from "../runtime/ai-worker-config.mjs";
 import { ollamaTarget } from "../lib/ollama-target.mjs";
 
 export function renderEnvironment(source) {
@@ -15,7 +16,9 @@ export function renderEnvironment(source) {
     values.RESEND_API_KEY=source.RESEND_API_KEY;
     values.NEMU_MAIL_FROM=source.NEMU_MAIL_FROM;
   }
-  if(values.NEMU_AI_ENABLED==="1"){
+  if(values.NEMU_AI_ENABLED==="1"&&aiTransport(source)==="worker"){
+    privateWorkerConfig(source);values.NEMU_AI_TRANSPORT="worker";values.NEMU_AI_WORKER_SECRET=source.NEMU_AI_WORKER_SECRET;values.OLLAMA_MODEL=source.OLLAMA_MODEL;
+  }else if(values.NEMU_AI_ENABLED==="1"){
     if(source.OLLAMA_NO_CLOUD!=="1"||!source.OLLAMA_MODEL||/cloud|:remote/i.test(source.OLLAMA_MODEL)||!source.OLLAMA_BASE_URL)
       throw Error("AI privat memerlukan OLLAMA_NO_CLOUD=1, OLLAMA_MODEL dan OLLAMA_BASE_URL server yang dapat dijangkau Render.");
     const target=new URL(ollamaTarget(source));

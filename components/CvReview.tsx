@@ -46,6 +46,13 @@ export default function CvReview({
 }: Props) {
   const [consent, setConsent] = useState(false),
     [confirmed, setConfirmed] = useState(false);
+  const [aiReady,setAiReady]=useState<boolean|null>(null);
+  useEffect(()=>{
+    let active=true;const abort=new AbortController();
+    const update=async()=>{if(document.hidden)return;try{const res=await fetch("/api/ai/status",{cache:"no-store",signal:AbortSignal.any([abort.signal,AbortSignal.timeout(8000)])});const data=await res.json();if(active)setAiReady(res.ok&&data.enabled===true&&data.available===true)}catch{if(active)setAiReady(false)}};
+    void update();const timer=window.setInterval(()=>void update(),10000);
+    return()=>{active=false;abort.abort();window.clearInterval(timer)};
+  },[]);
   const [result, setResult] = useState<Result | null>(null),
     [prior, setPrior] = useState<CvAssessment | null>(null);
   const [choices, setChoices] = useState<CvChoice[]>([]),
@@ -192,7 +199,8 @@ export default function CvReview({
         />{" "}
         Saya setuju CV dianalisis untuk posisi ini.
       </label>
-      <button type="button" disabled={busy} onClick={() => perform("analyze")}>
+      <p role="status">{aiReady===null?"Memeriksa kesiapan AI…":aiReady?"AI privat siap menerima penilaian.":"Layanan AI sedang tidak tersedia. Coba lagi sebentar."}</p>
+      <button type="button" disabled={busy||aiReady!==true} onClick={() => perform("analyze")}>
         Nilai CV untuk posisi ini
       </button>
       <p aria-live="polite">{status}</p>
@@ -359,7 +367,7 @@ export default function CvReview({
                 </button>
                 <button
                   type="button"
-                  disabled={busy || !ready}
+                  disabled={busy || !ready || aiReady!==true}
                   onClick={() => perform("rescore")}
                 >
                   Nilai ulang salinan

@@ -1,3 +1,5 @@
+import {aiRelay} from "../runtime/ai-relay.mjs";
+import {aiTransport,privateWorkerConfig} from "../runtime/ai-worker-config.mjs";
 import { ollamaTarget } from "./ollama-target.mjs";
 import { z } from "zod";
 import {compactModelRequest} from "./cv-model";
@@ -62,47 +64,29 @@ const checks = [
   "Periksa bukti yang ditonjolkan untuk posisi ini; menyebut minat saja belum membuktikan penyesuaian lengkap.",
 ] as const;
 async function modelResponse(payload: ModelPayload, model: string) {
+  if(process.env.NEMU_AI_ENABLED==="0")throw Error("Ollama belum diaktifkan pada server ini.");
   if (process.env.OLLAMA_NO_CLOUD !== "1" || /cloud|:remote/i.test(model))
     throw new Error(
       "Model privat belum siap. Tim perlu mengaktifkan mode lokal Ollama.",
     );
-  const target = ollamaTarget();
   try {
     const compact=compactModelRequest(payload);
-    const res = await fetch(target, {
-      method: "POST",
-      redirect: "error",
-      cache: "no-store",
-      signal: AbortSignal.timeout(180000),
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        stream: false,
-        think: false,
-        format: compact.format,
-        keep_alive: "10m",
-        options: { temperature: 0, num_predict: 6000 },
-        messages: compact.messages,
-      }),
-    });
-    if (!res.ok || !res.body) throw new Error();
-    const reader = res.body.getReader(),
-      chunks: Uint8Array[] = [];
-    let size = 0;
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 128000) {
-        await reader.cancel();
-        throw new Error();
-      }
-      chunks.push(value);
+    const request={model,stream:false,think:false,format:compact.format,keep_alive:"10m",options:{temperature:0,num_predict:6000},messages:compact.messages};
+    let answer;
+    if(aiTransport()==="worker"){
+      privateWorkerConfig();answer=await aiRelay().request(request);
+    }else{
+      const target=ollamaTarget();
+      const res=await fetch(target,{method:"POST",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(180000),headers:{"Content-Type":"application/json"},body:JSON.stringify(request)});
+      if(!res.ok||!res.body)throw Error();
+      const reader=res.body.getReader(),chunks:Uint8Array[]=[];let size=0;
+      for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>128000){await reader.cancel();throw Error()}chunks.push(value)}
+      answer=JSON.parse(Buffer.concat(chunks).toString("utf8"));
     }
-    return responseSchema.parse(compact.decode(JSON.parse(
-      JSON.parse(Buffer.concat(chunks).toString("utf8")).message.content,
-    )));
+    return responseSchema.parse(compact.decode(JSON.parse(answer.message.content)));
+
   } catch (error) {
+    if(error instanceof Error&&error.name==="NemuPrivateAiError")throw error;
     if (error instanceof Error &&
         (error.name === "TimeoutError" || error.name === "AbortError"))
       throw new Error(

@@ -55,7 +55,11 @@
     "prepare:render": "node scripts/prepare-render.mjs",
     "admin:production": "node scripts/admin-production.mjs",
     "admin:demo-production": "node scripts/admin-demo-production.mjs",
-    "test:demo-production": "node scripts/test-demo-production.mjs"
+    "test:demo-production": "node scripts/test-demo-production.mjs",
+    "ai:prepare": "node scripts/prepare-ai-worker.mjs",
+    "ai:worker": "node scripts/ai-worker.mjs",
+    "ai:check": "node scripts/check-ai-worker.mjs",
+    "test:ai-worker-real": "node scripts/test-ai-worker-real.mjs"
   },
   "dependencies": {
     "@xmldom/xmldom": "0.9.12",

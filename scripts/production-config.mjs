@@ -1,3 +1,4 @@
+import {aiTransport,privateWorkerConfig} from "../runtime/ai-worker-config.mjs";
 import { isIP } from "node:net";
 import { databaseTarget } from "../runtime/database-config.mjs";
 
@@ -31,6 +32,7 @@ export function productionConfig(env = process.env) {
   if (env.NEMU_MAIL_MODE === "resend" && (!env.RESEND_API_KEY || !env.NEMU_MAIL_FROM))
     throw Error("Mode resend memerlukan RESEND_API_KEY dan NEMU_MAIL_FROM.");
   if(env.NEMU_DEMO_ACCOUNTS&&!["0","1"].includes(env.NEMU_DEMO_ACCOUNTS))throw Error("NEMU_DEMO_ACCOUNTS harus 0 atau 1.");
+  if(aiTransport(env)==="worker"&&env.NEMU_AI_ENABLED!=="0")privateWorkerConfig(env);
   const schemaMode=env.DATABASE_SCHEMA_MODE||"migrate";
   if (!["migrate","push"].includes(schemaMode)) throw Error("DATABASE_SCHEMA_MODE harus migrate atau push.");
   return { port, origin: origin.origin, public: !loopback, mailReady: env.NEMU_MAIL_MODE === "resend", aiEnabled: env.NEMU_AI_ENABLED !== "0", schemaMode };
