@@ -52,9 +52,18 @@ test("wrong project is rejected before any command runs", async () => {
   expect(called).toBe(false);
 });
 
-test("output redacts the database URL, encoded password, decoded password and auth secret", () => {
-  const output=redactOutput([env.DATABASE_URL,"test%40private","test@private",env.BETTER_AUTH_SECRET].join("\n"),env);
-  for(const secret of [env.DATABASE_URL,"test%40private","test@private",env.BETTER_AUTH_SECRET])expect(output).not.toContain(secret);
+test("configured maintenance secret is uploaded without exposing local identity tokens", async () => {
+  const calls:Call[]=[];
+  await deployVercel({env:{...env,CRON_SECRET:"m".repeat(48)},project,log:()=>{},run:async(call:Call)=>{calls.push(call)}});
+  expect(calls.find(call=>call.args.includes("CRON_SECRET"))?.input).toBe("m".repeat(48));
+  expect(calls.some(call=>call.args.includes("VERCEL_OIDC_TOKEN"))).toBe(false);
+});
+
+test("output redacts database credentials, auth, maintenance and local login secrets", () => {
+  const configured={...env,CRON_SECRET:"m".repeat(48)};
+  const secrets=[env.DATABASE_URL,"test%40private","test@private",env.BETTER_AUTH_SECRET,configured.CRON_SECRET,env.VERCEL_OIDC_TOKEN];
+  const output=redactOutput(secrets.join("\n"),configured);
+  for(const secret of secrets)expect(output).not.toContain(secret);
 });
 
 test("updating password encodes special characters and preserves username, TLS, origin and other settings", () => {

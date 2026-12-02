@@ -1,124 +1,60 @@
-import { execFile } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+﻿import { Worker } from "node:worker_threads";
 import { join } from "node:path";
+import { MAX_CV_BYTES } from "./cv-limits.ts";
 
 export const PDF = "application/pdf";
-export const DOCX =
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+export const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 export type CvDocument = { blocks: string[]; complete: boolean };
-const MAX = 5 * 1024 * 1024;
+let active = 0;
 
-async function run(command: string, args: string[], input: Uint8Array) {
-  return new Promise<Buffer>((resolve, reject) => {
-    const child = execFile(
-      command,
-      args,
-      {
-        encoding: "buffer",
-        windowsHide: true,
-        timeout: 10000,
-        maxBuffer: 512 * 1024,
-      },
-      (error, stdout) =>
-        error
-          ? reject(
-              new Error(
-                "Berkas gagal dibaca. Simpan ulang sebagai DOCX satu kolom atau PDF berteks.",
-              ),
-            )
-          : resolve(stdout),
-    );
-    child.stdin?.on("error", () => {}); // Early parser exit is reported by the completion callback.
-    child.stdin?.end(input);
-  });
-}
-
-export async function makeDocx(blocks: string[]) {
-  return run(
-    "python",
-    ["-I", join(process.cwd(), "lib", "cv_docx.py"), "write"],
-    Buffer.from(JSON.stringify(blocks)),
-  );
-}
-
-export async function readCv(
-  bytes: Uint8Array,
-  mime: string,
-): Promise<CvDocument> {
-  if (!bytes.length || bytes.length > MAX)
-    throw new Error("Pilih PDF atau DOCX hingga 5 MB.");
-  const buffer = Buffer.from(bytes);
-  if (mime === DOCX && buffer.readUInt16BE(0) === 0x504b) {
-    const output = await run(
-      "python",
-      ["-I", join(process.cwd(), "lib", "cv_docx.py"), "read"],
-      buffer,
-    );
-    return JSON.parse(output.toString("utf8"));
-  }
-  if (
-    mime !== PDF ||
-    !buffer.subarray(0, 8).toString("ascii").startsWith("%PDF-") ||
-    !buffer.subarray(-1024).includes(Buffer.from("%%EOF"))
-  )
-    throw new Error("Isi berkas tidak sesuai dengan jenis PDF atau DOCX.");
-  if (
-    /\/(?:JavaScript|JS|Launch|EmbeddedFile|OpenAction|RichMedia|Encrypt)\b/.test(
-      buffer.toString("latin1"),
-    )
-  )
-    throw new Error(
-      "Simpan PDF biasa tanpa sandi, lampiran, atau tindakan otomatis.",
-    );
-  const dir = await mkdtemp(join(tmpdir(), "nemu-cv-"));
+async function parse(action: "write" | "docx" | "pdf", data: object): Promise<any> {
+  if (active >= (process.env.NEMU_CV_WORKERS === "1" ? 1 : 2)) throw Error("Layanan CV sedang sibuk. Coba lagi sebentar.");
+  active++;
   try {
-    const path = join(dir, "document.pdf");
-    await writeFile(path, buffer, { mode: 0o600 });
-    const output = await run(
-      "pdftotext",
-      ["-enc", "UTF-8", path, "-"],
-      Buffer.alloc(0),
-    );
-    const blocks = output
-      .toString("utf8")
-      .split(/[\r\n\f]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (
-      output.length > 48000 ||
-      blocks.length > 256 ||
-      blocks.some((s) => s.length > 5000)
-    )
-      throw new Error("Ringkas CV lalu unggah kembali.");
-    // PDF text extraction cannot prove that every visual element has been mapped.
-    return { blocks, complete: false };
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+    return await new Promise((resolve, reject) => {
+      const worker = new Worker(join(process.cwd(), "runtime", "cv-worker.mjs"), {
+        workerData: { action, ...data }, execArgv: [],
+        stdout: true, stderr: true,
+        resourceLimits: { maxOldGenerationSizeMb: 192, maxYoungGenerationSizeMb: 32, stackSizeMb: 4 },
+      });
+      worker.stdout?.resume(); worker.stderr?.resume();
+      let settled = false;
+      const done = (ok: boolean, value?: unknown) => {
+        if (settled) return;
+        settled = true; clearTimeout(timer); void worker.terminate().catch(() => {});
+        if (ok) resolve(value); else reject(Error("Berkas gagal dibaca. Simpan ulang sebagai DOCX satu kolom atau PDF berteks, maksimal 20 halaman."));
+      };
+      const timer = setTimeout(() => done(false), 10000);
+      worker.once("message", result => done(result.ok === true, result.value));
+      worker.once("error", () => done(false));
+      worker.once("exit", () => done(false));
+    });
+  } finally { active--; }
+}
+
+export async function makeDocx(blocks: string[]): Promise<Buffer> {
+  return Buffer.from(await parse("write", { blocks }));
+}
+
+export async function readCv(bytes: Uint8Array, mime: string): Promise<CvDocument> {
+  if (!bytes.length || bytes.length > MAX_CV_BYTES) throw Error("Pilih PDF atau DOCX hingga 4 MB.");
+  const buffer = Buffer.from(bytes);
+  if (mime === DOCX && buffer.length >= 4 && buffer.readUInt32LE(0) === 0x04034b50)
+    return parse("docx", { bytes: buffer });
+  if (mime !== PDF || !buffer.subarray(0, 8).toString("ascii").startsWith("%PDF-") || !buffer.subarray(-1024).includes(Buffer.from("%%EOF")))
+    throw Error("Isi berkas tidak sesuai dengan jenis PDF atau DOCX.");
+  const names = buffer.toString("latin1").replace(/#([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+  if (/\/(?:JavaScript|JS|Launch|EmbeddedFile|OpenAction|RichMedia|Encrypt)\b/.test(names))
+    throw Error("Simpan PDF biasa tanpa sandi, lampiran, atau tindakan otomatis.");
+  return parse("pdf", { bytes: buffer });
 }
 
 export async function validateCv(file: File) {
-  if (!file.size || file.size > MAX)
-    throw new Error("Pilih PDF atau DOCX hingga 5 MB.");
+  if (!file.size || file.size > MAX_CV_BYTES) throw Error("Pilih PDF atau DOCX hingga 4 MB.");
   const ext = file.name.split(".").pop()?.toLowerCase();
   const mime = ext === "pdf" ? PDF : ext === "docx" ? DOCX : null;
-  if (
-    !mime ||
-    (file.type &&
-      file.type !== "application/octet-stream" &&
-      file.type !== mime)
-  )
-    throw new Error("Periksa jenis dan ekstensi berkas PDF atau DOCX.");
+  if (!mime || (file.type && file.type !== "application/octet-stream" && file.type !== mime)) throw Error("Periksa jenis dan ekstensi berkas PDF atau DOCX.");
   const bytes = Buffer.from(await file.arrayBuffer());
   await readCv(bytes, mime);
-  return {
-    bytes,
-    name: file.name
-      .split(/[\\/]/)
-      .pop()!
-      .replace(/[\x00-\x1f]/g, "")
-      .slice(0, 160),
-    mime,
-  };
+  return { bytes, name: file.name.split(/[\\/]/).pop()!.replace(/[\x00-\x1f]/g, "").slice(0, 160), mime };
 }

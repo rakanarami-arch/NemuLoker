@@ -40,7 +40,7 @@ calibration/          perangkat kalibrasi rubrik CV terhadap penilai manusia
 
 ## Menjalankan
 
-Prasyarat: **Node.js 24**, npm, **Python 3** yang tersedia melalui perintah `python`, **Poppler** melalui `pdftotext`, dan **MariaDB**. Python dipakai untuk membaca/menulis DOCX; Poppler untuk ekstraksi teks PDF. Docker Compose lokal menyediakan MariaDB 11.8. Ollama diperlukan jika analisis AI akan digunakan.
+Prasyarat: **Node.js 24**, npm, dan database **MariaDB atau TiDB Cloud**. Pemrosesan PDF/DOCX berjalan di worker Node.js tanpa Python atau Poppler. Docker Compose lokal menyediakan MariaDB 11.8. Ollama diperlukan hanya jika analisis AI diaktifkan.
 
 Jalankan perintah dari root repository yang memuat `package.json`. Pada PowerShell gunakan `npm.cmd` jika `npm.ps1` diblokir execution policy.
 
@@ -94,6 +94,7 @@ Seed membuat **20 posisi demo** dari pemberi kerja fiktif. Seed dapat dijalankan
 | `OLLAMA_MODEL` | Model yang dipakai; konfigurasi bawaan `qwen3:4b`. |
 | `OLLAMA_BASE_URL` | Alamat layanan Ollama privat; default localhost port 11434. |
 | `NEMU_SEED_DEMO` | `1` mengizinkan persiapan deployment mengisi katalog demo yang kosong. |
+| `CRON_SECRET` | Secret acak minimal 32 karakter untuk cron maintenance Vercel; simpan privat. |
 | `DATABASE_TLS` | `1` mengaktifkan TLS dengan verifikasi sertifikat untuk runtime dan migrasi. TiDB tidak memerlukan file CA lokal. |
 
 Variable tambahan dan konfigurasi sertifikat tersedia dalam [.env.example](.env.example). Simpan `.env`, password, kunci backup, CV, serta data database di luar Git.
@@ -147,7 +148,7 @@ Peta memakai MapLibre GL JS dan OpenFreeMap. Pin hanya berasal dari lokasi penem
 
 Guest memiliki sesi 24 jam. Pada akun, profil, jadwal, CV, serta hasil terkait tetap bersifat sementara dengan masa profil 24 jam; library akun tidak ikut dihapus hanya karena profil kedaluwarsa. Login pelamar menggunakan sesi tujuh hari. Cookie admin dan pelamar terpisah, dengan sesi yang diperiksa di server.
 
-Satu CV aktif dapat diunggah dalam format PDF/DOCX maksimal **5 MB**. Berkas disimpan privat di MariaDB dan diperiksa kepemilikannya saat diunduh, diubah, dianalisis, atau diekspor. Penggantian yang gagal mempertahankan lampiran lama. Respons privat menggunakan kebijakan tanpa cache bersama. Pembersihan data kedaluwarsa dijalankan saat server mulai dan berkala selama server aktif.
+Satu CV aktif dapat diunggah dalam format PDF/DOCX maksimal **4 MB** (PDF hingga 20 halaman). Berkas disimpan privat di MariaDB dan diperiksa kepemilikannya saat diunduh, diubah, dianalisis, atau diekspor. Penggantian yang gagal mempertahankan lampiran lama. Respons privat menggunakan kebijakan tanpa cache bersama. Pada server tetap, pembersihan berjalan saat startup dan berkala. Di Vercel, cron harian memanggil endpoint maintenance dengan `CRON_SECRET` privat. Akses terhadap profil kedaluwarsa tetap ditolak saat permintaan diterima; penghapusan fisik menunggu jadwal berikutnya.
 
 ## API
 
@@ -199,7 +200,7 @@ npm.cmd run test:maintenance
 npm.cmd run test:account-mail
 ```
 
-Tes offline CV tetap memerlukan Python dan Poppler. Untuk integrasi, arahkan konfigurasi ke database pengujian terpisah yang sudah dimigrasikan dan diisi seed fiktif:
+Tes offline CV memakai parser Node.js yang sama dengan aplikasi; tidak memerlukan Python atau Poppler. Untuk integrasi, arahkan konfigurasi ke database pengujian terpisah yang sudah dimigrasikan dan diisi seed fiktif:
 
 ```powershell
 npm.cmd run test:db
@@ -236,7 +237,18 @@ Migrasi SQL disimpan dalam Git. Alat backup/pemulihan dibatasi pada database lok
 
 ## Deployment
 
-Konfigurasi **Vercel production + TiDB Cloud** tersedia pada `vercel.json`: Prisma generate dijalankan sebelum Next build. Tim berhasil menyinkronkan schema, mengisi 20 posisi demo, dan melakukan deployment production ke **https://nemu-loker.vercel.app**. Setelah pembaruan cross-spawn 7.1.1, audit runtime menghasilkan nol kerentanan dan smoke production terbaru termasuk POST guest anonim lulus. Diagnosis protokol tersedia melalui `npm.cmd run diagnose:production`. Langkah deployment dan batas verifikasi ada di [DEPLOYMENT.md](DEPLOYMENT.md). Proses CV berbasis Python/Poppler dan maintenance terjadwal masih memerlukan penyesuaian untuk Vercel; AI serta email belum diaktifkan.
+Pilihan tim sekarang adalah **Render Web Service (Node 24) + TiDB Cloud yang sudah ada**. Konfigurasi ada di `render.yaml`; gunakan `npm run start:render`, `DATABASE_SCHEMA_MODE=push`, dan file privat `.env.render-production` untuk impor environment. Origin autentikasi mengikuti domain Render. Langkah lengkap dan build command ada di [DEPLOYMENT.md](DEPLOYMENT.md#render-web-service--tidb-cloud--pilihan-tim-saat-ini). `finish:release` di bawah khusus jalur Vercel dan tidak dipakai untuk deploy Render.
+
+
+Konfigurasi **Vercel production + TiDB Cloud** tersedia pada `vercel.json`: Prisma generate dijalankan sebelum Next build. Tim berhasil menyinkronkan schema, mengisi 20 posisi demo, dan melakukan deployment production ke **https://nemu-loker.vercel.app**. Setelah pembaruan cross-spawn 7.1.1, audit runtime menghasilkan nol kerentanan dan smoke production terbaru termasuk POST guest anonim lulus. Diagnosis protokol tersedia melalui `npm.cmd run diagnose:production`. Langkah deployment dan batas verifikasi ada di [DEPLOYMENT.md](DEPLOYMENT.md). Source terbaru memindahkan pemrosesan CV ke Node.js, menambahkan cron maintenance harian, serta menjelaskan ketersediaan AI/email pada halaman terkait. Perubahan ini memerlukan instalasi dependency, pengujian dan redeploy sebelum dinyatakan aktif di hosting; AI serta email tetap nonaktif sesuai environment tim.
+
+Untuk menyelesaikan rilis pada proyek tim yang sudah ditautkan dan memiliki `.env.vercel-production` privat:
+
+```powershell
+npm.cmd run finish:release
+```
+
+Perintah memasang dependency dan memperbarui lockfile, memeriksa audit runtime, menjalankan tes/build, memastikan worker CV ikut dalam bundle, memeriksa berkas sebelum commit, push ke GitHub, deploy production, lalu menguji unggah dan unduh DOCX/PDF dengan satu sesi sintetis yang dihapus setelah tes. Kegagalan menghentikan tahap berikutnya. Perintah ini tidak menyinkronkan ulang schema dan tidak menjalankan seed; database production yang sudah tersedia dipakai tanpa reset. Login GitHub/Vercel serta akses jaringan tetap diperlukan. Keberhasilan hanya dinyatakan setelah muncul `SELESAI`.
 
 Untuk **Render Web Service + TiDB Cloud Starter/Serverless (MySQL-compatible)**, gunakan `render.yaml` atau buat Web Service Docker dari `Dockerfile`, isi environment hosting dari [.env.example](.env.example), dan gunakan Docker Command **`npm run start:render`**. Migrasi berjalan sebelum server aktif, TLS TiDB memverifikasi sertifikat tanpa file CA lokal, dan server mengikuti `PORT` Render. Panduan dan Build/Start Command untuk runtime Node tersedia di [DEPLOYMENT.md](DEPLOYMENT.md).
 

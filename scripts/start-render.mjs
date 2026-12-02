@@ -22,6 +22,8 @@ async function run(file) {
   });
 }
 try {
+  if (!process.env.BETTER_AUTH_URL && process.env.RENDER === "true" && process.env.RENDER_EXTERNAL_URL)
+    process.env.BETTER_AUTH_URL=process.env.RENDER_EXTERNAL_URL;
   productionConfig();
   const prepared = await run("scripts/deploy-prepare.mjs");
   if (!stopping) {

@@ -1,3 +1,27 @@
+## Peralihan ke Render ? pembaruan 2 Desember 2026
+
+Tim memilih Render Web Service + TiDB existing. Paket XML/PDF sekarang terpasang dan lockfile telah diperbarui dari instalasi npm. PDF.js 6 tidak menyediakan `PDFDocumentProxy.destroy`; cleanup dipindahkan ke loading task yang memiliki API tersebut. Sesudah perbaikan, seluruh **48 tes Vitest dan 16 tes offline lulus**, termasuk DOCX, PDF berteks, PDF pindai, ekspor dan penilaian ulang dengan model terkontrol.
+
+Konfigurasi terbaru memakai Node native di Render, schema mode `push` eksplisit untuk database TiDB existing tanpa reset/data-loss flag, origin Render otomatis, dan satu worker CV untuk instance Free. Tiga tes tambahan ekspor environment/schema membuat **51 tes Vitest lulus**. Tes startup Render (urutan persiapan dan propagasi PORT), lint dan TypeScript juga lulus pada pemeriksaan awal. Pemeriksaan proses schema/build berikutnya dicatat melalui hasil terminal; belum ada klaim layanan Render sudah Live atau database hosting sudah diuji dari Render.
+
+Hasil akhir lokal 2 Desember: **51 tes Vitest, 16 tes offline, dan 12 tes production (79 total) lulus**. Lint/TypeScript dan build dengan environment Render simulasi juga lulus. File tracing untuk API draft/profil mencakup worker/parser/dependency, masing-masing sekitar 19,1 MiB. `release:check` lulus untuk 242 berkas terlacak. Audit npm terbaru tidak dapat mengambil laporan dari endpoint registry pada jaringan agen; tidak ada klaim audit terbaru nol kerentanan. Deploy Render nyata dan koneksi TiDB dari layanan Render tetap belum dibuktikan.
+
+File `.env.render-production` dibuat privat dengan allowlist, tanpa token OIDC, tanpa origin Vercel, dan tanpa menampilkan kredensial. Status lama di bawah merupakan riwayat dan dapat memuat keadaan sebelum paket terpasang.
+
+---
+
+## Pembaruan runtime CV dan rilis final ? 1 Desember 2026
+
+Source yang sedang disiapkan memindahkan pembuatan DOCX dan ekstraksi PDF/DOCX ke worker Node.js, membatasi upload 4 MB dan PDF 20 halaman, menambahkan cron maintenance dengan secret, dan menjelaskan AI/email yang belum diaktifkan. Situs production yang telah lulus smoke sebelumnya tetap menjadi versi terverifikasi sampai redeploy selesai.
+
+Pemeriksaan awal: writer DOCX Node dibaca kembali dengan parser Python pembanding dan menghasilkan blok asli yang sama; penolakan nama ZIP berbahaya/duplikat juga diperiksa. Parser XML/PDF baru belum dapat dinyatakan lulus karena unduhan dua dependency ditolak `EACCES` oleh lingkungan agen. Menambahkan nama paket ke manifest bukan bukti paket sudah terpasang. Dua tes CV lama yang memerlukan parser juga belum lulus pada kondisi dependency belum lengkap ini. Pemeriksaan rilis kini menolak manifest dan lockfile yang belum cocok; pada keadaan ini berhenti karena dependency baru belum terpasang. Source baru belum di-commit atau diterbitkan; commit versi sebelumnya tetap tersedia.
+
+Pemeriksaan tambahan agen setelah penulisan source: **28 tes non-parser Vitest**, **27 tes Node (production, maintenance, email, domain dan peta)**, serta **3 tes orkestrasi rilis** dan **5 tes terpilih keamanan ZIP/ukuran/Unicode/otorisasi cron** lulus (63 tes terpilih, bukan seluruh suite parser). Lint, TypeScript dan build Next.js produksi lokal lulus. API dari hasil build berhasil membuat DOCX dengan isi identik saat dibaca parser Python pembanding; origin asing ditolak 403, maintenance tanpa secret ditolak 401, dan halaman AI/email nonaktif menjelaskan ketersediaannya. Ini belum membuktikan parser XML/PDF baru atau hosting versi baru bekerja.
+
+`npm.cmd run finish:release` memasang dependency dan lockfile, mengaudit runtime, menjalankan tes/lint/TypeScript/build dan memeriksa file tracing sebelum commit/push/deploy. Tahap akhir menguji DOCX/PDF di URL production dengan fixture guest sintetis, mempertahankan lampiran pada penggantian gagal, menolak unduhan tanpa sesi, serta menghapus fixture. Rangkaian berhenti saat ada kegagalan; jangan menyatakan selesai tanpa hasilnya. AI online, pengiriman email, OCR, serta kalibrasi manusia tidak diklaim oleh pemeriksaan ini.
+
+---
+
 # Verifikasi rilis — 29 November–1 Desember 2026
 
 ## Percobaan Vercel production + TiDB — 1 Desember 2026

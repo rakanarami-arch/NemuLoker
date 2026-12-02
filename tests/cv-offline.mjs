@@ -116,10 +116,10 @@ test("penyamaran menghilangkan kontak, usia, sekolah, nama dan URL pribadi", () 
   assert.ok(hasLink && hasContact);
   assert.doesNotMatch(data.join(" "), /Nara|17|example|082|Bandung/);
 });
-test("CV lebih dari 5 MB, MIME palsu, dan DOCX rusak ditolak", async () => {
+test("CV lebih dari 4 MB, MIME palsu, dan DOCX rusak ditolak", async () => {
   await assert.rejects(
     validateCv(
-      new File([new Uint8Array(5 * 1024 * 1024 + 1)], "x.pdf", { type: PDF }),
+      new File([new Uint8Array(4 * 1024 * 1024 + 1)], "x.pdf", { type: PDF }),
     ),
   );
   await assert.rejects(

@@ -6,6 +6,13 @@ const files = result.stdout.split("\0").filter(Boolean), findings = [];
 if (!files.length) throw Error("Belum ada berkas dalam staging Git.");
 const required = ["Dockerfile", "package-lock.json", "railway.toml", ".gitignore", ".dockerignore", "DEPLOYMENT.md", "runtime/database.mjs", "lib/cv_docx.py", "public/templates/siswa-aktif.docx", "public/templates/lulusan-baru.docx"];
 for (const f of required) if (!files.includes(f)) findings.push(f + ": berkas rilis belum masuk Git");
+const manifest = JSON.parse(await readFile("package.json", "utf8"));
+const lock = JSON.parse(await readFile("package-lock.json", "utf8"));
+for (const kind of ["dependencies", "devDependencies"]) {
+  const declared = manifest[kind] || {}, locked = lock.packages?.[""]?.[kind] || {};
+  if (Object.keys(declared).length !== Object.keys(locked).length || Object.entries(declared).some(([name, version]) => locked[name] !== version))
+    findings.push("package-lock.json: dependency belum sesuai package.json; jalankan npm.cmd install sebelum commit/push");
+}
 for (const file of files) {
   if (/(^|\/)(node_modules|\.next|\.local|test-results|playwright-report)(\/|$)|(^|\/)\.env(?!\.example$)|(^|\/).*backup-|calibration\/(packet|results)\//.test(file)) findings.push(file + ": berkas privat/hasil lokal masuk Git");
   if (/\.(png|jpeg|jpg|docx|ico|woff2?)$/.test(file)) continue;

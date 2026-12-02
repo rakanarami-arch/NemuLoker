@@ -30,5 +30,7 @@ export function productionConfig(env = process.env) {
   if (!loopback && env.NEMU_MAIL_MODE === "local") throw Error("Email lokal hanya tersedia pada localhost.");
   if (env.NEMU_MAIL_MODE === "resend" && (!env.RESEND_API_KEY || !env.NEMU_MAIL_FROM))
     throw Error("Mode resend memerlukan RESEND_API_KEY dan NEMU_MAIL_FROM.");
-  return { port, origin: origin.origin, public: !loopback, mailReady: env.NEMU_MAIL_MODE === "resend", aiEnabled: env.NEMU_AI_ENABLED !== "0" };
+  const schemaMode=env.DATABASE_SCHEMA_MODE||"migrate";
+  if (!["migrate","push"].includes(schemaMode)) throw Error("DATABASE_SCHEMA_MODE harus migrate atau push.");
+  return { port, origin: origin.origin, public: !loopback, mailReady: env.NEMU_MAIL_MODE === "resend", aiEnabled: env.NEMU_AI_ENABLED !== "0", schemaMode };
 }

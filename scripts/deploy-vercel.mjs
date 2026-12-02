@@ -16,6 +16,8 @@ export function validateDeployment(env, project) {
     if (!env[key] || /[\r\n]/.test(env[key])) throw Error(`Isi ${key} dalam .env.vercel-production dengan satu baris.`);
   }
   productionConfig(env);
+  if (env.CRON_SECRET && (env.CRON_SECRET.length < 32 || /[\r\n]/.test(env.CRON_SECRET)))
+    throw Error("CRON_SECRET harus acak minimal 32 karakter dalam satu baris.");
   if (env.NODE_ENV !== "production" || env.DATABASE_TLS !== "1")
     throw Error("Deployment ini memerlukan NODE_ENV=production dan DATABASE_TLS=1.");
   if (env.BETTER_AUTH_URL !== "https://nemu-loker.vercel.app")
@@ -26,7 +28,7 @@ export function validateDeployment(env, project) {
 
 export function redactOutput(output, env) {
   const url = new URL(env.DATABASE_URL);
-  const values = [env.DATABASE_URL, env.BETTER_AUTH_SECRET, url.password, decodeURIComponent(url.password)].filter(Boolean);
+  const values = [env.DATABASE_URL, env.BETTER_AUTH_SECRET, env.CRON_SECRET, env.VERCEL_OIDC_TOKEN, url.password, decodeURIComponent(url.password)].filter(Boolean);
   let clean = String(output);
   for (const value of new Set(values)) clean = clean.replaceAll(value, "[REDACTED]");
   return clean.replace(/mysql:\/\/[^\s"']+/g, "[DATABASE_URL]");
@@ -48,7 +50,7 @@ export async function deployVercel({ env, project, run, log = console.log }) {
     await run({ kind: "node", args: ["scripts/seed.mjs"] });
   }
   log("3/5 Menyimpan environment Production pada proyek nemu-loker...");
-  for (const key of productionKeys) {
+  for (const key of [...productionKeys, ...(env.CRON_SECRET ? ["CRON_SECRET"] : [])]) {
     log(`Menyimpan ${key}...`);
     await vercel(["env", "add", key, "--environment", "production", "--force", "--yes"], env[key]);
   }
@@ -57,7 +59,7 @@ export async function deployVercel({ env, project, run, log = console.log }) {
   log("5/5 Memeriksa halaman dan koneksi database pada URL production...");
   await run({ kind: "node", args: ["scripts/deploy-smoke.mjs", env.BETTER_AUTH_URL] });
   log(`Deployment dan smoke test berhasil: ${env.BETTER_AUTH_URL}`);
-  log("Email dan AI mengikuti environment. Pemrosesan CV Python/Poppler masih perlu penyesuaian Vercel.");
+  log("Pemrosesan CV memakai Node.js. Email dan AI mengikuti environment production.");
 }
 
 function commandRunner(env) {

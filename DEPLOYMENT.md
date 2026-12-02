@@ -25,14 +25,22 @@ Diagnosis tim menunjukkan health 200 dan guest POST 303 pada kedua protokol. Tem
 
 Tim telah mengonfirmasi login CLI sebagai `rakanarami-arch`, team `rakanarami-archs-projects`, proyek **`nemu-loker`**, dan domain **`https://nemu-loker.vercel.app`**. Metadata `.vercel/project.json` tersedia lokal. File privat `.env.vercel-production` sudah disiapkan dari konfigurasi yang diberikan tim, dengan origin tersebut. File ini tidak masuk Git atau upload Vercel; token `.env.local` tidak ikut diunggah sebagai environment aplikasi.
 
-Dari PowerShell tim yang sudah login, jalankan:
+Source terbaru menghilangkan kebutuhan Python/Poppler pada runtime CV, membatasi lampiran 4 MB agar sesuai request Vercel, dan menambahkan maintenance harian yang dilindungi secret. Untuk memasang paket, menguji, commit, push, deploy, dan memeriksa alur CV sebenarnya dalam satu rangkaian:
+
+```powershell
+npm.cmd run finish:release
+```
+
+Perintah berhenti jika audit, tes, build, pemeriksaan berkas, push, deploy, atau smoke gagal. Uji CV membuat satu sesi guest sintetis dan menghapusnya setelah selesai; tidak memakai akun, cookie atau CV pengguna. `CRON_SECRET` harus tersedia di file privat, kemudian diunggah melalui stdin sebelum deploy. Hasil perubahan CV ini belum dianggap terverifikasi di hosting sampai pemeriksaan tersebut lulus. Tidak ada reset database atau seed pada rangkaian final ini.
+
+Untuk sinkronisasi schema yang memang diperlukan, dari PowerShell tim yang sudah login, jalankan:
 
 ```powershell
 cd C:\Project_SeventX\release\NemuLoker
 npm.cmd run deploy:vercel
 ```
 
-Script memvalidasi proyek dan origin, memeriksa login, membuat Prisma Client, menjalankan `prisma db push` tanpa flag kehilangan data, menjalankan seed fiktif jika `NEMU_SEED_DEMO=1`, mengisi sembilan environment Production dari allowlist melalui stdin, lalu `vercel deploy --prod` dan smoke test. Environment pada proyek tujuan diperbarui sesuai file privat. Setiap kegagalan menghentikan tahap berikutnya; setelah mengatasi error, perintah boleh dicoba ulang. Seed mempertahankan posisi yang sudah ada dan memiliki timeout transaksi 60 detik untuk koneksi database jarak jauh. Script bukan bukti deployment sudah selesai sampai output deployment dan smoke benar-benar berhasil.
+Script memvalidasi proyek dan origin, memeriksa login, membuat Prisma Client, menjalankan `prisma db push` tanpa flag kehilangan data, menjalankan seed fiktif jika `NEMU_SEED_DEMO=1`, mengisi sembilan environment Production dan `CRON_SECRET` bila tersedia dari allowlist melalui stdin, lalu `vercel deploy --prod` dan smoke test. Environment pada proyek tujuan diperbarui sesuai file privat. Setiap kegagalan menghentikan tahap berikutnya; setelah mengatasi error, perintah boleh dicoba ulang. Seed mempertahankan posisi yang sudah ada dan memiliki timeout transaksi 60 detik untuk koneksi database jarak jauh. Script bukan bukti deployment sudah selesai sampai output deployment dan smoke benar-benar berhasil.
 
 Jika TiDB mengembalikan `P1000` setelah username lengkap dicocokkan dengan **Connect > Parameters**, perbarui password secara privat. Di TiDB pilih **Reset Password** bila sandi lama tidak pasti, lalu salin password terbaru. Jalankan `npm.cmd run db:password` dari terminal interaktif, tempel password saat diminta, dan tekan Enter. Input tidak ditampilkan dan tidak masuk argumen perintah. Script memperbarui hanya password dalam URL `.env.vercel-production`, termasuk URL-encoding untuk karakter khusus. Script tidak mereset password di TiDB, tidak mengubah username, dan tidak mengunggah environment. Setelah berhasil, jalankan kembali `npm.cmd run deploy:vercel`.
 
@@ -71,6 +79,7 @@ NEMU_AI_ENABLED=0
 NEMU_MAIL_MODE=disabled
 NEMU_SEED_DEMO=1
 OLLAMA_NO_CLOUD=1
+CRON_SECRET=ISI_SECRET_ACAK_MINIMAL_32_KARAKTER
 ```
 
 Pastikan database `nemuloker` sudah ada di TiDB. Sinkronkan schema dengan operasi yang diminta tim:
@@ -89,7 +98,7 @@ node --env-file=.env.vercel-production scripts/seed.mjs
 
 `NEMU_SEED_DEMO=1` pada Vercel bukan pemicu seed otomatis. Periksa hasil perintah; seed dan sinkronisasi database belum dianggap berhasil hanya karena build frontend lulus.
 
-Tambahkan kesembilan variabel dari file privat itu ke **Project Settings > Environment Variables > Production**, termasuk `BETTER_AUTH_URL` yang sesuai domain. Untuk CLI, jalankan `npx.cmd vercel env add NAMA_VARIABLE production` untuk setiap key dan masukkan nilainya secara privat. Jangan memasukkan nilai rahasia melalui argumen `--value` atau menempelkannya pada issue/log. Setelah semua variable tersimpan:
+Tambahkan kesembilan variabel aplikasi dan `CRON_SECRET` dari file privat itu ke **Project Settings > Environment Variables > Production**, termasuk `BETTER_AUTH_URL` yang sesuai domain. Untuk CLI, jalankan `npx.cmd vercel env add NAMA_VARIABLE production` untuk setiap key dan masukkan nilainya secara privat. Jangan memasukkan nilai rahasia melalui argumen `--value` atau menempelkannya pada issue/log. Setelah semua variable tersimpan:
 
 ```powershell
 npx.cmd vercel deploy --prod
@@ -98,57 +107,62 @@ npm.cmd run deploy:smoke -- https://DOMAIN-PRODUCTION-SEBENARNYA.vercel.app
 
 Jika domain akhir berbeda, perbaiki `BETTER_AUTH_URL` di environment Production dan deploy ulang sebelum uji login/cookie. Jangan mengganti origin dengan URL preview acak.
 
-**Batas platform yang masih harus ditangani:** proses Python/Poppler untuk membaca PDF/DOCX serta membuat CV belum dipindahkan ke runtime Vercel. Memasukkan file `.py` ke bundel tidak memasang interpreter atau `pdftotext`. Template DOCX statis berbeda dari pembuatan CV melalui Python. Selain itu, fungsi serverless tidak menjamin timer pembersihan berjalan terus-menerus; maintenance terjadwal perlu disiapkan sebelum menerima data pengguna nyata. Mode email `disabled` tidak menyediakan pendaftaran/reset publik, dan AI tetap nonaktif sesuai konfigurasi tim. Jangan mengklaim seluruh fitur telah berfungsi sampai smoke dan alur terkait diuji pada URL production.
+**Pemrosesan CV dan maintenance:** runtime menggunakan worker Node.js dengan parser XML/DOCX dan PDF.js, timeout, batas memori, serta batas ukuran/dekompresi. Python/Poppler tidak diperlukan untuk membuat atau membaca CV. PDF hasil scan tanpa teks memerlukan salinan DOCX/PDF berteks; aplikasi tidak menyediakan OCR. Perubahan gagal mempertahankan lampiran lama. `vercel.json` menjadwalkan maintenance sekali sehari pada `0 0 * * *` UTC. Vercel mengirim `Authorization: Bearer CRON_SECRET`; pengunjung biasa ditolak 401. Hobby dapat menjalankan cron dalam rentang satu jam dari jadwal, sehingga penghapusan fisik tidak dijanjikan tepat saat profil kedaluwarsa. Pemeriksaan sesi/profil tetap menolak data kedaluwarsa saat diakses.
+
+Email `disabled` membuat pendaftaran/reset publik belum tersedia; halaman menjelaskannya dan menyediakan guest. AI tetap nonaktif sesuai konfigurasi tim. Draf DOCX dari formulir, template, serta unggah/unduh CV tidak memerlukan layanan AI. Aktifkan email hanya setelah pengirim terverifikasi tersedia, dan AI setelah layanan Ollama privat dapat dijangkau. Jangan mengklaim alur CV sudah bekerja di hosting sebelum `test:cv-production` lulus.
 
 Pada percobaan agen 1 Desember 2026, npm menolak unduhan CLI dengan `EACCES`, `prisma db push` memberi `P1001`, dan pemeriksaan TCP TiDB memberi `EACCES`. Tidak ada login, perubahan schema TiDB, seed hosting, environment Vercel, atau deployment yang berhasil dari percobaan tersebut. Integrasi Vercel belum terhubung saat pemeriksaan.
 
 Acuan resmi: [CLI login](https://vercel.com/docs/cli/login), [environment CLI](https://vercel.com/docs/cli/env), dan [runtime Vercel](https://vercel.com/docs/functions/runtimes).
 
-## Render Web Service + TiDB Cloud Starter/Serverless
+## Render Web Service + TiDB Cloud ? pilihan tim saat ini
 
-Gunakan folder repository yang memuat `package.json`, `render.yaml`, dan `Dockerfile` sebagai root. Pada repository GitHub NemuLoker saat ini, Root Directory dikosongkan. Jangan gunakan Static Site: aplikasi memerlukan server untuk login, admin, profil dan API.
+Gunakan repository `rakanarami-arch/NemuLoker`, branch `main`. `render.yaml` memilih **Node Web Service Free**, bukan Static Site. Node 24 mengikuti `package.json`. Database TiDB yang telah berisi tabel dan katalog tetap digunakan; tidak perlu membuat database Render.
 
-1. Di TiDB Cloud, buat instance **Starter/Serverless, MySQL-compatible**. Buat database `nemuloker` melalui SQL Editor: `CREATE DATABASE IF NOT EXISTS nemuloker;`. Pilih **Connect**, lalu ambil host, port, nama pengguna lengkap dengan prefix cluster, dan password. Gunakan nama host, bukan alamat IP, agar SNI dan verifikasi nama sertifikat bekerja.
-2. Isi `DATABASE_URL` dengan format `mysql://PREFIX.root:PASSWORD_TERENKODE@HOST.tidbcloud.com:4000/nemuloker?sslaccept=strict&connect_timeout=15`. Salin host/port/prefix sebenarnya dari TiDB. URL-encode username/password yang memiliki karakter khusus. Jangan menempelkan kredensial ke chat, source code, log, atau pitch deck.
-3. Di Render pilih **New > Web Service**, hubungkan repository, lalu pilih runtime **Docker**, Dockerfile `./Dockerfile`, dan paket **Free**. Image menyediakan Node 24, Python dan Poppler untuk baca/ekspor CV. Alternatifnya, buat **Blueprint** dari `render.yaml`; file ini juga memilih Web Service Docker Free.
-4. Isi environment di bawah. `BETTER_AUTH_URL` harus domain HTTPS aplikasi sebenarnya; perbarui dan deploy ulang jika domain berubah. Untuk Blueprint, isi variabel yang diminta; secret autentikasi dibuat otomatis. Jika membuat service manual, buat secret dengan `node -e "process.stdout.write(require('node:crypto').randomBytes(48).toString('hex'))"` di terminal pribadi dan simpan hasilnya di Render.
-5. Pada pengaturan Docker Command gunakan **`npm run start:render`**, dan Health Check Path **`/api/health`**. Blueprint sudah mengisinya. Docker tidak memiliki kolom Build Command: Render membangun `Dockerfile`, yang menjalankan instalasi, Prisma generate, dan Next build. Jangan memasukkan URL database asli sebagai Docker build argument.
+1. Push source rilis yang sudah diperiksa ke GitHub. Jangan menjalankan `finish:release` untuk jalur ini karena perintah tersebut masih khusus Vercel.
+2. Di Render pilih **New > Web Service**, hubungkan repository, lalu pilih **Language: Node**, **Branch: main**, **Root Directory: kosong**, dan **Instance Type: Free**.
+3. Isi **Build Command**:
 
-| Environment Render | Nilai |
+   ```text
+   npm ci --include=dev && npm run db:generate && npm run build && node scripts/verify-cv-bundle.mjs
+   ```
+
+   Isi **Start Command**: `npm run start:render`, serta **Health Check Path**: `/api/health`.
+4. Bagian **Environment > Add variable > Import from .env**: impor file lokal privat `.env.render-production`. File ini telah disiapkan dari kredensial TiDB yang sama, diabaikan Git, dan tidak perlu dikirim melalui chat. Jika belum ada, jalankan `npm.cmd run prepare:render`. Helper tidak menimpa file yang sudah tersedia.
+5. Klik **Deploy Web Service**. Gunakan URL `https://...onrender.com` yang benar-benar diberikan Render; nama layanan tidak menjamin domain tertentu tersedia. `BETTER_AUTH_URL` otomatis mengikuti `RENDER_EXTERNAL_URL` saat build/startup jika belum diisi. Untuk domain sendiri, isi `BETTER_AUTH_URL` dengan origin HTTPS domain tersebut dan redeploy.
+
+| Variabel | Nilai/fungsi |
 | --- | --- |
-| `NODE_ENV` | `production`. |
-| `DATABASE_URL` | URL TiDB dari langkah 2, menggunakan database yang sudah dibuat. |
-| `DATABASE_TLS` | `1`. Runtime memakai `rejectUnauthorized: true`, SNI host TiDB dan minimal TLS 1.2. |
-| `BETTER_AUTH_URL` | `https://NAMA-SERVICE.onrender.com`, sesuai domain sebenarnya. |
-| `BETTER_AUTH_SECRET` | Secret acak minimal 32 karakter, tetap antar-deploy. |
-| `NEMU_SEED_DEMO` | `1` untuk katalog fiktif lomba pada database kosong, `0` untuk katalog nyata. Default Blueprint `0`; ubah ke `1` jika memerlukan katalog demo. |
-| `NEMU_MAIL_MODE` | `disabled` sampai email siap; kemudian `resend` beserta `RESEND_API_KEY` dan `NEMU_MAIL_FROM` terverifikasi. |
-| `NEMU_AI_ENABLED` | `0` sampai Ollama privat tersedia. |
+| `NODE_ENV` | `production` |
+| `DATABASE_URL` | URL TiDB lengkap dari file privat; password tetap URL-encoded. |
+| `DATABASE_TLS` | `1`; verifikasi sertifikat aktif tanpa file CA lokal. |
+| `DATABASE_SCHEMA_MODE` | `push`, karena TiDB saat ini dibuat melalui `prisma db push`, bukan riwayat Prisma Migrate. |
+| `BETTER_AUTH_SECRET` | Rahasia production dari file privat; jangan dicetak atau dimasukkan ke Git. |
+| `BETTER_AUTH_URL` | Otomatis dari Render bila kosong; isi eksplisit untuk domain sendiri. |
+| `NEMU_CV_WORKERS` | `1` untuk membatasi pemakaian memori parser pada instance Free. |
+| `NEMU_SEED_DEMO` | `0`; mempertahankan katalog yang sudah tersedia tanpa seed ulang. |
+| `NEMU_AI_ENABLED` | `0` sampai Ollama privat dapat dijangkau. |
+| `NEMU_MAIL_MODE` | `disabled` sampai pengirim email dikonfigurasi. |
 | `OLLAMA_NO_CLOUD` | `1`. |
 
-Biarkan `PORT` mengikuti environment Render; server membaca `process.env.PORT` dan mendengarkan `0.0.0.0`. Jangan mengunci port pada 3000. `DATABASE_TLS_CA_FILE` tidak perlu diisi: sertifikat publik TiDB diverifikasi menggunakan trust store bawaan Node dan Prisma. TiDB juga otomatis mengaktifkan TLS ketika host berakhiran `.tidbcloud.com`; `DATABASE_TLS=0` atau `sslaccept=accept_invalid_certs` akan ditolak. `DATABASE_MIGRATION_URL` boleh dikosongkan, atau diisi untuk akun migrasi terpisah; TLS strict diterapkan pada URL migrasi juga.
+Startup menyinkronkan schema dengan TLS sebelum membuka `0.0.0.0:$PORT`. Tidak ada `--accept-data-loss` atau `--force-reset`; kegagalan persiapan menghentikan startup. Default untuk instalasi lain tetap `DATABASE_SCHEMA_MODE=migrate`; jangan berganti metode pada database existing tanpa meninjau riwayatnya. Jangan menjalankan migrasi Render lama pada TiDB yang dibuat melalui db push.
 
-Jika memilih runtime **Node** secara manual, perintahnya:
+CV dibaca/dibuat oleh worker Node.js. Profil, CV dan library disimpan di TiDB, sehingga filesystem Render yang sementara tidak dipakai untuk menyimpan unggahan. Pembersihan berjalan saat proses mulai dan setiap 15 menit selama proses aktif. Ketika Render tidur, timer berhenti; akses terhadap sesi kedaluwarsa tetap ditolak dan pembersihan dilanjutkan setelah startup. Cron Vercel bukan syarat jalur Render.
 
-```text
-Build Command: npm ci --include=dev && npm run db:generate && npm run build
-Start Command: npm run start:render
-Health Check Path: /api/health
+Sesudah status **Live**, jalankan dari terminal tim (ganti URL dengan hasil Render):
+
+```powershell
+npm.cmd run deploy:smoke -- https://DOMAIN-SEBENARNYA.onrender.com
+npm.cmd run test:cv-production -- https://DOMAIN-SEBENARNYA.onrender.com
 ```
 
-Perintah Node tersebut memerlukan Python yang dapat dipanggil sebagai `python` dan `pdftotext` di runtime untuk seluruh fitur CV. Runtime native Render menyediakan Python, tetapi daftar utilitasnya tidak menjamin Poppler. Gunakan Docker yang disediakan untuk menyertakan kedua alat ini tanpa instalasi manual. Root Directory tetap kosong, Node harus 24.x, dan Prisma CLI tetap harus terpasang saat startup; jangan menambahkan `npm prune --omit=dev`.
+Tes CV membuat guest sintetis miliknya sendiri, menguji DOCX/PDF dan kepemilikan, lalu menghapus fixture. Jalankan setelah layanan bangun. Render Free tidur setelah 15 menit tanpa trafik dan proses bangun dapat memerlukan sekitar satu menit; buka situs sebelum pitch. Sumber resmi: [Render Free](https://render.com/docs/free), [Next.js Web Service](https://render.com/docs/deploy-nextjs-app), dan [import environment](https://render.com/docs/configure-environment-variables).
 
-`start:render` memvalidasi environment, menjalankan migrasi dengan `deploy:prepare`, mengisi seed hanya bila diizinkan dan katalog kosong, lalu memulai Next.js. Jika migrasi gagal, server tidak dijalankan. Migrasi tidak dimasukkan ke Build Command sehingga build image tidak menyentuh database hosting. Gunakan satu instance; paket Free tidak menyediakan pre-deploy command. Render Free dapat tidur setelah tidak aktif, sehingga pembukaan pertama dapat lebih lambat.
-
-Database TiDB baru tidak membawa akun admin laptop. Render Free tidak memiliki shell service: buat admin dari terminal pribadi menggunakan `npm run admin:create`, dengan `DATABASE_URL` TiDB, `DATABASE_TLS=1`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `NEMU_ADMIN_EMAIL` dan `NEMU_ADMIN_PASSWORD` di environment privat sementara. Password minimal 14 karakter. Lakukan setelah migrasi berhasil; hapus environment password setelahnya. Jangan menjalankan `configure.mjs` untuk menimpa environment hosting. Backup/baseline lokal tetap tidak digunakan terhadap database TiDB.
-
-Sesudah deploy, `/api/health` harus 200. Jalankan smoke test pada URL publik dan uji guest, penyimpanan, akun jika email sudah aktif, serta unduhan CV. TLS/migrasi TiDB dan aplikasi Render tetap memerlukan pengujian nyata pada akun tim; pengujian MariaDB lokal bukan bukti kompatibilitas TiDB. Ollama laptop tidak otomatis dapat dijangkau oleh Render.
-
-Acuan: [Render Docker](https://render.com/docs/docker), [deployment dan pre-deploy](https://render.com/docs/deploys), [batas Free](https://render.com/docs/free), [utilitas native](https://render.com/docs/native-runtimes), [TLS TiDB tanpa unduh sertifikat](https://docs.pingcap.com/tidbcloud/secure-connections-to-serverless-clusters/), dan [contoh URL Prisma TiDB dengan sslaccept=strict](https://docs.pingcap.com/tidbcloud/integrate-tidbcloud-with-netlify/).
+Build lokal, tes dan file Blueprint bukan bukti layanan Render sudah Live. URL hosting dan koneksi TiDB dari Render masih memerlukan hasil deploy serta pengujian di atas.
 
 ## Railway dengan Docker
 
-Dockerfile menyediakan Node.js 24, Python dan Poppler. Aplikasi memerlukan MariaDB, tidak dapat di-host sebagai static export.
+Dockerfile menyediakan Node.js 24 dan utilitas pendukung. Aplikasi memerlukan MariaDB, tidak dapat di-host sebagai static export.
 
 1. Buat project Railway milik tim; periksa biaya dan batas resource sebelum membuat layanan berbayar.
 2. Buat service image `mariadb:11.8`, nama `mariadb`, volume persisten `/var/lib/mysql`. Isi MARIADB_DATABASE, MARIADB_USER, MARIADB_PASSWORD, dan MARIADB_ROOT_PASSWORD dengan nilai privat; password user/root berbeda. Jangan membuka database melalui domain publik/TCP proxy.

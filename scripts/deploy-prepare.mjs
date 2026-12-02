@@ -2,13 +2,14 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { productionConfig } from "./production-config.mjs";
 
-productionConfig();
-async function run(file) {
-  const child = spawn(process.execPath, [file], { stdio: "inherit", windowsHide: true });
+const {schemaMode}=productionConfig();
+async function run(file,args=[]) {
+  const child = spawn(process.execPath, [file,...args], { stdio: "inherit", windowsHide: true });
   const [code] = await once(child, "exit");
   if (code !== 0) throw Error("Persiapan database gagal; deployment dihentikan.");
 }
-await run("scripts/deploy-migrate.mjs");
+// Existing TiDB was initialized with db push; never reset it or accept data loss.
+await run("scripts/deploy-migrate.mjs",schemaMode==="push"?["push"]:[]);
 if (process.env.NEMU_SEED_DEMO === "1") {
   const { db, disconnect } = await import("../runtime/database.mjs");
   let empty;

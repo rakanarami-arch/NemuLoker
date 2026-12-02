@@ -99,6 +99,18 @@ test("Ollama supports private containers and preserves loopback default", () => 
   for (const host of ["ollama", "ollama.railway.internal", "10.0.0.2", "192.168.1.5", "172.20.1.2"])
     assert.equal(ollamaTarget({ OLLAMA_BASE_URL: "http://" + host + ":11434" }), "http://" + host + ":11434/api/chat");
 });
+test("Render uses db push only when explicitly selected and never accepts data loss", t => {
+  const folder=mkdtempSync(join(tmpdir(),"nemu-render-"));
+  t.after(()=>{assert.equal(dirname(resolve(folder)),resolve(tmpdir()));assert.ok(basename(folder).startsWith("nemu-render-"));rmSync(folder,{recursive:true,force:true})});
+  mkdirSync(join(folder,"scripts"));mkdirSync(join(folder,"node_modules/prisma/build"),{recursive:true});
+  writeFileSync(join(folder,"scripts/deploy-migrate.mjs"),`await import(${JSON.stringify(new URL("../scripts/deploy-migrate.mjs",import.meta.url).href)});`);
+  writeFileSync(join(folder,"node_modules/prisma/build/index.js"),"require('node:fs').writeFileSync('schema-args',JSON.stringify(process.argv.slice(2)));");
+  for(const mode of ["migrate","push"]){
+    const result=spawnSync(process.execPath,[fileURLToPath(new URL("../scripts/deploy-prepare.mjs",import.meta.url))],{cwd:folder,encoding:"utf8",timeout:15000,windowsHide:true,env:{...process.env,...env,DATABASE_TLS:"0",DATABASE_MIGRATION_URL:"",DATABASE_SCHEMA_MODE:mode,NEMU_SEED_DEMO:"0"}});
+    assert.ifError(result.error);assert.equal(result.status,0,result.stderr);
+    assert.deepEqual(JSON.parse(readFileSync(join(folder,"schema-args"),"utf8")),mode==="push"?["db","push"]:["migrate","deploy"]);
+  }
+});
 test("disabled AI fails immediately; public targets, embedded auth, paths and redirects cannot be configured", () => {
   assert.throws(() => ollamaTarget({ NEMU_AI_ENABLED: "0" }), /belum diaktifkan/);
   for (const base of ["https://api.example.org", "http://ollama.evil.org", "http://ollama:11434/other", "http://u:p@ollama", "http://169.254.169.254", "http://ollama?url=bad", "file:///etc/passwd"])

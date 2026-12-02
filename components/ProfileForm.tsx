@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { days, type Profile, type Slot } from "@/lib/domain";
 import {useClientReady} from "./useClientReady";
+import {MAX_CV_BYTES} from "@/lib/cv-limits";
 const time = (n: number) =>
   [Math.floor(n / 60), n % 60].map((x) => String(x).padStart(2, "0")).join(":");
 export default function ProfileForm({
@@ -37,6 +38,12 @@ export default function ProfileForm({
     e.preventDefault();
     const form = e.currentTarget,
       data = new FormData(form);
+    const selected = data.get("file");
+    if (selected instanceof File && selected.size > MAX_CV_BYTES) {
+      setMsg("Pilih PDF atau DOCX hingga 4 MB. Lampiran sebelumnya tetap tersedia.");
+      status.current?.focus();
+      return;
+    }
     setBusy(true);
     setFields({});
     setMsg("Menyimpan…");
@@ -270,7 +277,7 @@ export default function ProfileForm({
         <form onSubmit={submit}>
           {hidden("upload")}
           <label>
-            Pilih CV PDF atau DOCX hingga 5 MB
+            Pilih CV PDF atau DOCX hingga 4 MB, maksimal 20 halaman
             <input name="file" type="file" accept=".pdf,.docx" required />
           </label>
           <button disabled={busy || !ready}>{cv ? "Ganti CV" : "Simpan CV"}</button>

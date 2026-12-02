@@ -21,4 +21,4 @@ export async function cleanupExpired(s,{batchSize=200,maxBatches=20}={}) {
     return result;
   }finally{await s.rows("SELECT RELEASE_LOCK(?) AS released",[lock])}
 }
-export async function runCleanup(){const {transaction}=await import("./database.mjs");return transaction(s=>cleanupExpired(s))}
+export async function runCleanup(){const {transaction}=await import("./database.mjs");return transaction(s=>cleanupExpired(s),{maxWait:15000,timeout:45000})}

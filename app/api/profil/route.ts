@@ -6,6 +6,7 @@ import { z } from "zod";
 import { owner, newOwner, privateHeaders, sameSite, tx } from "@/lib/server";
 import { returnPath } from "@/lib/navigation";
 import { validateCv } from "@/lib/cv-files";
+import { MAX_CV_BYTES } from "@/lib/cv-limits";
 import {activateProfile} from "@/runtime/applicant-data.mjs";
 const optional = z.string().trim().max(160).optional();
 const schema = z.object({
@@ -64,9 +65,9 @@ export async function POST(req: Request) {
   if (!sameSite(req)) return fail("Asal permintaan tidak sesuai.", 403);
   if (!permitted("profil", 100))
     return fail("Terlalu banyak permintaan. Tunggu sebentar.", 429);
-  const limit = 5 * 1024 * 1024 + 32768;
+  const limit = MAX_CV_BYTES + 32768;
   if (Number(req.headers.get("content-length")) > limit)
-    return fail("Batas berkas 5 MB.", 413);
+    return fail("Batas berkas 4 MB.", 413);
   try {
     const reader = req.body?.getReader();
     if (!reader) return fail("Formulir kosong.");
@@ -78,7 +79,7 @@ export async function POST(req: Request) {
       length += value.length;
       if (length > limit) {
         await reader.cancel();
-        return fail("Batas berkas 5 MB.", 413);
+        return fail("Batas berkas 4 MB.", 413);
       }
       chunks.push(value);
     }
@@ -95,7 +96,7 @@ export async function POST(req: Request) {
       cv = action === "upload" ? await validateCv(file as File) : null;
     } catch {
       return fail(
-        "CV gagal diperiksa. Pilih PDF atau DOCX biasa hingga 5 MB. Lampiran sebelumnya tetap tersimpan.",
+        "CV gagal diperiksa. Pilih PDF atau DOCX biasa hingga 4 MB dan maksimal 20 halaman. Lampiran sebelumnya tetap tersimpan.",
       );
     }
     const minutes = (v: FormDataEntryValue) => {

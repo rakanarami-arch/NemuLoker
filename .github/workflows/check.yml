@@ -59,6 +59,7 @@ jobs:
           npm run test:account-db
           python scripts/test-templates.py
           npm run build
+          node scripts/verify-cv-bundle.mjs
           npx playwright install --with-deps chromium
           npm run test:map
           npm run test:e2e
