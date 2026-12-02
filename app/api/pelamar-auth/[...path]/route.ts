@@ -4,6 +4,7 @@ import {runtime as load,sameSite,tx,privateHeaders} from "@/lib/server";
 import {mailMode} from "@/runtime/account-mail.mjs";
 import {ensureAccountOwner,guestId} from "@/runtime/applicant-data.mjs";
 import {permitted} from "@/lib/rate";
+import {applicantAccountAllowed,demoAccountsEnabled,isDemoEmail} from "@/lib/account-policy.mjs";
 import {createHmac} from "node:crypto";
 const email=z.email().max(191).transform(value=>value.trim().toLowerCase());
 const password=z.string().min(12).max(128),currentPassword=z.string().min(1).max(128);
@@ -31,7 +32,7 @@ async function handle(req:Request){
   if(req.method==="POST"&&!sameSite(req))return fail("Asal permintaan tidak sesuai.",403);
   if(!permitted("account-auth",120))return fail("Terlalu banyak permintaan. Tunggu sebentar.",429);
   try{
-    let body:Record<string,any>={};
+    let body:Record<string,any>={};let demoSignup=false;
     if(req.method==="POST"){
       if(!req.headers.get("content-type")?.startsWith("application/json"))return fail("Format permintaan tidak sesuai.",415);
       const reader=req.body?.getReader();if(!reader)return fail("Formulir kosong.",400);let size=0;const chunks:Uint8Array[]=[];
@@ -39,12 +40,15 @@ async function handle(req:Request){
       const schema=forms[action as keyof typeof forms],parsed=schema.safeParse(JSON.parse(Buffer.concat(chunks).toString("utf8")));
       if(!parsed.success)return fail("Periksa nama, email, kata sandi dan konfirmasi formulir.",400);body=parsed.data;
       if(body.email&&!throttle(action,body.email))return fail("Terlalu banyak percobaan untuk email ini. Coba lagi beberapa menit lagi.",429);
-      if(["sign-up/email","request-password-reset","send-verification-email"].includes(action)&&mailMode()==="disabled")return fail("Layanan email akun belum dikonfigurasi. Kamu tetap dapat lanjut sebagai tamu.",503);
+      demoSignup=action==="sign-up/email"&&demoAccountsEnabled()&&isDemoEmail(body.email);
+      if(body.email&&isDemoEmail(body.email)&&!demoAccountsEnabled())return fail("Mode akun demo belum diaktifkan.",403);
+      if(["request-password-reset","send-verification-email"].includes(action)&&isDemoEmail(body.email))return fail("Akun demo tidak memakai email. Gunakan akun demo baru jika sandi terlupa.",400);
+      if(["sign-up/email","request-password-reset","send-verification-email"].includes(action)&&mailMode()==="disabled"&&!demoSignup)return fail("Layanan email akun belum dikonfigurasi. Gunakan nama pengguna demo atau lanjut sebagai tamu.",503);
     }
     const {applicantAuth}=await load("applicant-auth"),database=await load("database");
     const current=await applicantAuth.api.getSession({headers:req.headers});
-    if(action==="get-session")return Response.json(current?.user.role==="applicant"?{user:{name:current.user.name,email:current.user.email}}:null,{headers:privateHeaders});
-    if(["change-password","delete-user"].includes(action)&&(!current||current.user.role!=="applicant"||!current.user.emailVerified))return fail("Masuk sebagai pelamar terlebih dahulu.",401);
+    if(action==="get-session")return Response.json(applicantAccountAllowed(current?.user)?{user:{name:current.user.name,email:current.user.email}}:null,{headers:privateHeaders});
+    if(["change-password","delete-user"].includes(action)&&(!applicantAccountAllowed(current?.user)))return fail("Masuk sebagai pelamar terlebih dahulu.",401);
     if(action==="reset-password"){
       const [record]=await database.db.rows("SELECT u.role FROM verification v JOIN user u ON u.id=v.value WHERE v.identifier=? AND v.expiresAt>UTC_TIMESTAMP(3)",["reset-password:"+body.token]);
       if(record?.role!=="applicant")return fail("Tautan tidak valid atau sudah berakhir. Minta tautan baru.",400);
@@ -60,7 +64,8 @@ async function handle(req:Request){
     const response:Response=await applicantAuth.handler(new Request(url,{method:req.method,headers:req.headers,...(req.method==="POST"?{body:JSON.stringify(body)}:{})}));
     if(action==="sign-up/email"&&response.ok){
       const created=await response.clone().json();
-      await database.db.run("INSERT INTO applicant_consents (userId,policyVersion,acceptedAt) SELECT id,'account-v1-profile24',UTC_TIMESTAMP(3) FROM user WHERE id=? AND email=? AND role='applicant' ON DUPLICATE KEY UPDATE userId=VALUES(userId)",[created.user.id,body.email]);
+      const consentSaved=await database.db.run("INSERT INTO applicant_consents (userId,policyVersion,acceptedAt) SELECT id,?,UTC_TIMESTAMP(3) FROM user WHERE id=? AND email=? AND role='applicant' ON DUPLICATE KEY UPDATE userId=VALUES(userId)",[demoSignup?"account-demo-v1-seven-days":"account-v1-profile24",created.user.id,body.email]);
+      if(demoSignup&&Number(consentSaved)===0)return fail("Nama pengguna demo sudah dipakai. Pilih nama lain atau masuk dengan kata sandi akun tersebut.",409);
     }
     if(action==="sign-in/email"&&response.ok){
       const headers=new Headers(req.headers),issued=response.headers.getSetCookie().map(row=>row.split(";")[0]);headers.set("cookie",issued.join("; "));
@@ -78,6 +83,7 @@ async function handle(req:Request){
       return Response.json({ok:true},{headers});
     }
     const delivery=mailMode()==="local"?"Pada demo lokal, pesan tidak dikirim ke kotak masuk email.":"Periksa kotak masuk dan folder spam.";
+    if(demoSignup&&response.ok)return Response.json({message:"Akun demo siap. Masuk dengan nama pengguna demo dan kata sandimu. Gunakan data rekaan; akun demo berlaku tujuh hari."},{headers:privateHeaders});
     if(action==="sign-up/email"&&response.ok)return Response.json({message:"Jika pendaftaran dapat dilanjutkan, pesan verifikasi sudah disiapkan. "+delivery},{headers:privateHeaders});
     if(["request-password-reset","send-verification-email"].includes(action)&&response.status<500)return Response.json({message:"Jika email sesuai dengan akun pelamar, pesan akan disiapkan. "+delivery},{headers:privateHeaders});
     return response;

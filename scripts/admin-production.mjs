@@ -16,6 +16,17 @@ export function productionAdminEnv(source,email,password){
   return {...source,NODE_ENV:"production",LOCAL_MYSQL2_PATH:"",DATABASE_MIGRATION_URL:"",NEMU_ADMIN_EMAIL:normalized,NEMU_ADMIN_PASSWORD:password};
 }
 
+export async function createProductionAdmin(env,{ensure=false}={}){
+  const result=await new Promise((done,reject)=>{
+      const child=spawn(process.execPath,["scripts/admin.mjs",...(ensure?["--ensure"]:[])],{env,windowsHide:true,stdio:["ignore","pipe","pipe"]});
+      let output="";for(const stream of [child.stdout,child.stderr])stream.on("data",chunk=>{output=(output+chunk).slice(-16000)});
+      child.once("error",()=>reject(Error("Proses pembuatan admin tidak dapat dimulai.")));
+      child.once("close",code=>done({code,duplicate:output.includes("NEMU_ADMIN_ERROR:P2002")}));
+    });
+    if(result.code!==0)throw Error(result.duplicate?"Email sudah terdaftar. Akun dan sandi yang ada tidak diubah.":"Admin belum berhasil dibuat. Periksa koneksi TiDB dan hak akses database.");
+  return true;
+}
+
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   try{
     if(!process.stdin.isTTY)throw Error("Jalankan langsung di PowerShell interaktif agar sandi disembunyikan.");
@@ -26,13 +37,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
     const confirmation=await readSecret("Ulangi sandi admin (disembunyikan): ");
     if(password!==confirmation)throw Error("Kedua sandi berbeda. Akun belum dibuat.");
     const env={...process.env,...productionAdminEnv(source,email,password)};
-    const result=await new Promise((done,reject)=>{
-      const child=spawn(process.execPath,["scripts/admin.mjs"],{env,windowsHide:true,stdio:["ignore","pipe","pipe"]});
-      let output="";for(const stream of [child.stdout,child.stderr])stream.on("data",chunk=>{output=(output+chunk).slice(-16000)});
-      child.once("error",()=>reject(Error("Proses pembuatan admin tidak dapat dimulai.")));
-      child.once("close",code=>done({code,duplicate:/P2002|Unique constraint/i.test(output)}));
-    });
-    if(result.code!==0)throw Error(result.duplicate?"Email sudah terdaftar. Akun dan sandi yang ada tidak diubah.":"Admin belum berhasil dibuat. Periksa koneksi TiDB dan hak akses database.");
+    await createProductionAdmin(env);
     console.log("Admin production dibuat. Buka /admin pada situs Render, login, lalu daftarkan autentikator TOTP.");
     console.log("Sandi tidak ditulis ke file, log, atau argumen perintah.");
   }catch(error){console.error(error.code==="ENOENT"?"File privat .env.render-production belum tersedia.":error.message);process.exitCode=1}

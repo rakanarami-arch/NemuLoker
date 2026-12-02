@@ -139,3 +139,14 @@ Gunakan profil, lowongan, dan identitas admin rekaan di lingkungan uji. Untuk se
 - [ ] **Operasi.** Tim memeriksa contoh log dan analitik, keberhasilan pemulihan cadangan, pencabutan sesi setelah pemulihan, serta ketersediaan kontak pengaduan privat melalui simulasi insiden.
 
 **Keputusan yang masih terbuka.** Pemilik produk menetapkan kanal pengaduan, penanggung jawab beserta penggantinya, masa simpan, dan kesiapan jalur anak. Pengelola teknis mengusulkan batas sesi admin, ambang pembatasan laju, serta target pencadangan dan pemulihan untuk disepakati. Catat keputusan dan bukti uji pada revisi berikutnya sebelum memakai katalog dan data pengguna nyata.
+
+
+## Akun demo sintetis untuk uji lomba (perluasan 2 Desember 2026)
+
+Atas permintaan tim, `NEMU_DEMO_ACCOUNTS=1` mengaktifkan nama pengguna demo pada domain reserved `demo.nemuloker.test` saat email production belum tersedia. Identitas ini bukan alamat email yang telah dibuktikan kepemilikannya. `emailVerified` tetap false; UI menjelaskan identitas sintetis, penggunaan data rekaan dan masa akun tujuh hari. Akun expired ditolak saat login/akses dan dibersihkan oleh retensi akun belum terverifikasi yang sudah ada.
+
+Pengecualian sesi hanya berlaku untuk domain sintetis dan nama pengguna yang lolos validasi, peran applicant, flag demo aktif, serta umur akun kurang dari tujuh hari. Akun email biasa tetap wajib emailVerified=true, termasuk ketika demo aktif. Kebijakan yang sama digunakan oleh penerbitan sesi, pembacaan sesi dan resolusi pemilik data. Endpoint yang tidak diizinkan tetap ditolak. Tidak ada verifikasi email otomatis, penampilan token verifikasi publik, perubahan email atau promosi peran dari input klien.
+
+Akun demo menggunakan hashing password Better Auth, cookie sesi terpisah, pemeriksaan origin, consent dan kepemilikan CV/library yang sama. Pemulihan lewat email tidak tersedia untuk identitas sintetis; pengguna dapat membuat demo baru. Pengubahan sandi dan penghapusan akun sendiri tetap tersedia setelah login. Mode demo dapat dinonaktifkan melalui flag tanpa memberi akses kepada sesi lama.
+
+Admin dummy dibuat melalui prosedur internal dengan password acak dan peran curator, bukan registrasi publik. TOTP tetap diwajibkan. Kredensial hanya dinyatakan siap setelah pembuatan/konfirmasi di TiDB sukses. File lokal kredensial `.env.admin-demo.json` diabaikan Git dan deployment.

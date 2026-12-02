@@ -8,6 +8,7 @@ import { ollamaTarget } from "../lib/ollama-target.mjs";
 export function renderEnvironment(source) {
   productionConfig(source);
   const values={NODE_ENV:"production",DATABASE_URL:source.DATABASE_URL,DATABASE_TLS:"1",DATABASE_SCHEMA_MODE:"push",BETTER_AUTH_SECRET:source.BETTER_AUTH_SECRET,NEMU_AI_ENABLED:source.NEMU_AI_ENABLED||"0",NEMU_MAIL_MODE:source.NEMU_MAIL_MODE||"disabled",NEMU_SEED_DEMO:"0",OLLAMA_NO_CLOUD:"1",NEMU_CV_WORKERS:"1"};
+  if(source.NEMU_DEMO_ACCOUNTS)values.NEMU_DEMO_ACCOUNTS=source.NEMU_DEMO_ACCOUNTS;
   if(!["0","1"].includes(values.NEMU_AI_ENABLED))throw Error("NEMU_AI_ENABLED harus 0 atau 1.");
   if(!["disabled","resend"].includes(values.NEMU_MAIL_MODE))throw Error("Email Render menggunakan disabled atau resend.");
   if(values.NEMU_MAIL_MODE==="resend"){

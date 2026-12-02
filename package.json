@@ -53,7 +53,9 @@
     "finish:release": "node scripts/finish-release.mjs",
     "test:cv-production": "node scripts/test-cv-production.mjs",
     "prepare:render": "node scripts/prepare-render.mjs",
-    "admin:production": "node scripts/admin-production.mjs"
+    "admin:production": "node scripts/admin-production.mjs",
+    "admin:demo-production": "node scripts/admin-demo-production.mjs",
+    "test:demo-production": "node scripts/test-demo-production.mjs"
   },
   "dependencies": {
     "@xmldom/xmldom": "0.9.12",

@@ -1,4 +1,5 @@
 import "server-only";
+import {applicantAccountAllowed} from "./account-policy.mjs";
 import { readProfile } from "./profile-store";
 import { loadCatalogShifts } from "./catalog-shifts";
 import { catalogQuery } from "./catalog-query";
@@ -58,8 +59,8 @@ export async function owner(s?: DB, lock = false) {
   if(jar.getAll().some(cookie=>cookie.name.includes("nemu_applicant"))){
     const session=await applicant();if(!session)return null;
     const conn=s??await db();
-    const [row]=await conn.rows("SELECT a.id FROM search_sessions a JOIN user u ON u.id=a.userId JOIN session login ON login.userId=u.id WHERE u.id=? AND u.role='applicant' AND u.emailVerified=1 AND login.token=? AND login.expiresAt>UTC_TIMESTAMP(3) AND a.expiresAt IS NULL"+(lock?" FOR UPDATE":""),[session.user.id,session.session.token]);
-    if(!row)return null;
+    const [row]=await conn.rows("SELECT a.id,u.role,u.email,u.emailVerified,u.createdAt FROM search_sessions a JOIN user u ON u.id=a.userId JOIN session login ON login.userId=u.id WHERE u.id=? AND u.role='applicant' AND login.token=? AND login.expiresAt>UTC_TIMESTAMP(3) AND a.expiresAt IS NULL"+(lock?" FOR UPDATE":""),[session.user.id,session.session.token]);
+    if(!applicantAccountAllowed(row))return null;
     const {purgeProfile}=await import("@/runtime/applicant-data.mjs");await purgeProfile(conn,row.id);
     return {id:String(row.id),profile:await readProfile(conn,row.id),account:true,userId:String(session.user.id)};
   }

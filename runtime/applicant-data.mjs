@@ -1,9 +1,10 @@
+import {applicantAccountAllowed} from "../lib/account-policy.mjs";
 import {randomUUID,createHash} from "node:crypto";
 import {readLibrary,changeLibrary,LibraryError} from "./library.mjs";
 export const guestId=token=>token?createHash("sha256").update(token).digest("hex"):null;
 export async function ensureAccountOwner(s,userId){
-  const [user]=await s.rows("SELECT id FROM user WHERE id=? AND role='applicant' AND emailVerified=1 FOR UPDATE",[userId]);
-  if(!user)throw new LibraryError("Akun pelamar tidak tersedia.",401);
+  const [user]=await s.rows("SELECT id,role,email,emailVerified,createdAt FROM user WHERE id=? AND role='applicant' FOR UPDATE",[userId]);
+  if(!applicantAccountAllowed(user))throw new LibraryError("Akun pelamar tidak tersedia.",401);
   await s.run("INSERT INTO search_sessions (id,expiresAt,userId,profileExpiresAt) VALUES (?,NULL,?,NULL) ON DUPLICATE KEY UPDATE userId=VALUES(userId)",[randomUUID(),userId]);
   const [row]=await s.rows("SELECT id FROM search_sessions WHERE userId=?",[userId]);return row.id;
 }

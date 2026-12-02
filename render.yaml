@@ -27,6 +27,8 @@ services:
         value: push
       - key: NEMU_CV_WORKERS
         value: "1"
+      - key: NEMU_DEMO_ACCOUNTS
+        value: "1"
       - key: NEMU_MAIL_MODE
         value: disabled
       - key: NEMU_AI_ENABLED

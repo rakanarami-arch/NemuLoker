@@ -5,11 +5,14 @@ export default function Refresh() {
   const router = useRouter();
   useEffect(() => {
     const refresh = () => {
-      if (!document.hidden) router.refresh();
+      const editing=document.activeElement?.closest("input,textarea,select,[contenteditable=true]");
+      if (!document.hidden&&!editing) router.refresh();
     };
+    const timer=window.setInterval(refresh,15000);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("pageshow", refresh);
     return () => {
+      window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("pageshow", refresh);
     };

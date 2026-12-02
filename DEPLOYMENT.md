@@ -162,6 +162,32 @@ Jika log menampilkan TiDB 1105 `ON condition doesn't support subqueries yet`, gu
 
 Build lokal, tes dan file Blueprint bukan bukti layanan Render sudah Live. URL hosting dan koneksi TiDB dari Render masih memerlukan hasil deploy serta pengujian di atas.
 
+### Daftar dan login akun demo tanpa layanan email
+
+Tambahkan **NEMU_DEMO_ACCOUNTS=1** pada Render Environment, simpan dan deploy source terbaru. `NEMU_MAIL_MODE=disabled` boleh tetap dipakai. Halaman `/daftar` menampilkan nama panggilan, nama pengguna demo dan kata sandi (minimal 12 karakter). Setelah mendaftar, masuk di `/masuk` menggunakan nama pengguna yang sama. Identitas disimpan pada domain sintetis `demo.nemuloker.test`; tidak ada email yang dikirim dan tidak ada klaim email telah diverifikasi.
+
+Gunakan data rekaan. Akun demo berlaku tujuh hari; profil/CV tetap sementara 24 jam. Jika lupa sandi demo, buat nama pengguna baru. Akun email biasa tetap memerlukan verifikasi email. Akun lokal tidak otomatis disalin ke TiDB.
+
+Sesudah deploy Live, uji dua akun demo, CV privat, perubahan sandi/logout serta penghapusan fixture:
+
+```powershell
+npm.cmd run test:demo-production -- https://nemuloker.onrender.com
+```
+
+### Admin dummy dan pengujian dua peran
+
+Untuk membuat admin dummy otomatis di database TiDB dari terminal tim:
+
+```powershell
+npm.cmd run admin:demo-production
+```
+
+Perintah menghasilkan email admin dan sandi acak, menyimpan persiapan secara privat pada `.env.admin-demo.json`, dan menampilkan kredensial hanya setelah database mengonfirmasi akun. Menjalankan ulang mengonfirmasi sandi yang sama; tidak mereset akun lain. Status `pending` berarti akun belum dinyatakan siap. Login pertama melalui `/admin` tetap memerlukan setup autentikator dan penyimpanan recovery code.
+
+Untuk mencoba dua peran bersamaan, buka Chrome untuk admin dan Edge/jendela incognito terpisah untuk pelamar. Daftarkan akun demo pelamar, kemudian buka `/lowongan` atau `/beranda`. Dari admin, ubah satu lowongan fiktif terbit menjadi ditahan/ditutup dengan alasan pengujian. Halaman katalog pelamar yang terlihat akan mengambil ulang data sekitar setiap 15 detik; pengalihan lamaran tetap memeriksa status terbaru langsung di server. Hasilnya bukan koneksi push/WebSocket instan. Refresh otomatis berhenti ketika tab tersembunyi atau fokus sedang berada di kolom isian.
+
+Sesi dua peran dan kepemilikan data tetap terpisah. Lakukan pengujian hanya pada data demonstrasi. Sesudah percobaan, tinjau ulang syarat dan lokasi sebelum menerbitkan kembali lowongan.
+
 ### Mengaktifkan email dan akun di Render
 
 Mode `disabled` tetap menyediakan guest. Untuk pendaftaran dan pemulihan publik dengan backend yang sudah ada, tim perlu akun Resend, API key untuk pengiriman, serta alamat pengirim pada domain yang telah diverifikasi. Domain bawaan `onrender.com` dikelola Render; pengaturan DNS domain pengirim memerlukan domain milik tim yang dapat dikelola. Pengirim percobaan `onboarding@resend.dev` hanya dapat mengirim ke alamat pemilik akun Resend, sehingga bukan pengganti pendaftaran publik. Sumber: https://resend.com/docs/knowledge-base/403-error-resend-dev-domain.

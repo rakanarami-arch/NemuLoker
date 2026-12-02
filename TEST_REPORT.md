@@ -1,3 +1,19 @@
+## Akun demo, favicon, banner dan uji dua peran - 2 Desember 2026
+
+Permintaan tim: daftar/login akun dummy di hosting tanpa layanan email, admin dummy, pengujian dua peran, banner tanpa ruang kanan kosong dan favicon NL. Banner dilebarkan dengan judul tanpa pemisah baris paksa dan favicon SVG ditambahkan. Preview banner terisolasi memakai CSS hasil build diperiksa pada 1440 dan 390 px tanpa overflow. Ini bukan pengujian seluruh halaman terhadap TiDB.
+
+Mode NEMU_DEMO_ACCOUNTS=1 membatasi pengecualian login pada nama pengguna/domain sintetis, tidak mengubah emailVerified menjadi true, tetap menolak email biasa belum terverifikasi/curator, serta menolak akun demo tujuh hari atau lebih. Kebijakan diterapkan pada auth, sesi dan penyimpanan pemilik. Pengujian memakai Better Auth sebenarnya dengan memory adapter, hashing, cookie, login/logout, verifikasi email biasa dan kegagalan akses; bukan endpoint auth tiruan.
+
+Hasil: **66 tes Vitest, 16 tes offline, 12 tes production dan 5 tes email terkontrol lulus**, lint dan TypeScript lulus. Build produksi Render simulasi dengan demo aktif berhasil, termasuk route icon.svg. Perubahan layout terakhir dan pemeriksaan tambahan dicatat melalui terminal. Jalur produksi demo diuji melalui test:demo-production setelah flag di Render ditambahkan dan source dideploy; belum ada hasil hosting untuk mode ini.
+
+Pemeriksaan hasil build tambahan: server lokal menyajikan icon.svg dengan tipe image/svg+xml dan warna logo. Browser Edge headless dapat membuka dan mengisi form daftar/login demo pada lebar ponsel; banner pembatas email tidak muncul ketika flag demo aktif. Preview tersebut tidak membuat akun atau memakai database sungguhan. Build akhir dengan perataan banner terbaru dan mode demo aktif lulus.
+
+Script admin:demo-production membuat kredensial acak secara privat dan mengonfirmasi akun sebelum menampilkannya. Percobaan agen belum berhasil mengonfirmasi pembuatan akun TiDB; file kredensial tetap pending. Tidak ada klaim admin dummy sudah siap dan tidak ada password pending yang diumumkan. TOTP admin tetap diwajibkan.
+
+Katalog mengambil ulang data setiap 15 detik selama terlihat dan tidak sedang fokus input, sehingga perubahan admin dapat dipantau dari browser pelamar terpisah. Pengujian dua peran melalui browser hosting masih membutuhkan admin berhasil dibuat, setup TOTP dan deploy source terbaru.
+
+---
+
 ## Aktivasi layanan pendukung - 2 Desember 2026
 
 Tim telah melaporkan seluruh smoke Render lulus, termasuk beranda, lowongan, simpanan, lamaran dan penolakan akses admin anonim. Uji CV production juga lulus untuk pembuatan DOCX, unggah/unduh identik, kepemilikan, penolakan penggantian rusak, PDF berteks, penolakan maintenance tanpa secret dan penghapusan fixture guest.

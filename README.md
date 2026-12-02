@@ -105,6 +105,8 @@ Variable tambahan dan konfigurasi sertifikat tersedia dalam [.env.example](.env.
 
 Guest dapat mencari lowongan, melengkapi profil, memakai template, dan menyimpan catatan selama sesi tanpa mendaftar. Akun pelamar menyediakan library yang dapat dilanjutkan setelah login pada perangkat lain. Pemindahan data guest ke akun memerlukan pilihan pengguna dan tidak otomatis menimpa profil akun yang sudah ada.
 
+Untuk mencoba akun di hosting tanpa email, mode lomba menyediakan **NEMU_DEMO_ACCOUNTS=1**. Daftar dengan nama pengguna demo dan sandi, lalu login dengan identitas yang sama. Akun memakai domain sintetis, tidak memverifikasi email dan berlaku tujuh hari; gunakan data rekaan. Profil/CV tetap memiliki masa sementara 24 jam. Akun email biasa tetap mengikuti verifikasi berikut ini.
+
 Pendaftaran melalui `/daftar` memerlukan email, kata sandi minimal 12 karakter, dan persetujuan. Email harus diverifikasi sebelum login di `/masuk`. Pengelolaan akun di `/akun` menyediakan logout, perubahan kata sandi, serta penghapusan akun. Keluar dari akun tidak menghapus library akun; pengguna dapat melanjutkan sebagai guest.
 
 Pada localhost, email verifikasi dan pemulihan disimpan sebagai JSON privat dalam `.env.account-mail`. Untuk menemukan pesan milik alamat uji:
