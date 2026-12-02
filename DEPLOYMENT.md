@@ -158,6 +158,8 @@ npm.cmd run test:cv-production -- https://DOMAIN-SEBENARNYA.onrender.com
 
 Tes CV membuat guest sintetis miliknya sendiri, menguji DOCX/PDF dan kepemilikan, lalu menghapus fixture. Jalankan setelah layanan bangun. Render Free tidur setelah 15 menit tanpa trafik dan proses bangun dapat memerlukan sekitar satu menit; buka situs sebelum pitch. Sumber resmi: [Render Free](https://render.com/docs/free), [Next.js Web Service](https://render.com/docs/deploy-nextjs-app), dan [import environment](https://render.com/docs/configure-environment-variables).
 
+Jika log menampilkan TiDB 1105 `ON condition doesn't support subqueries yet`, gunakan patch query katalog terbaru (setelah commit `6e2c965`), lalu deploy source terbaru. Masalah tersebut terjadi pada query SELECT katalog, bukan koneksi/password atau keharusan membuat ulang database. Patch memakai join hasil pengelompokan lokasi dan health check yang menjalankan query tersebut. Setelah redeploy, jalankan smoke untuk memastikan halaman katalog benar-benar merespons 200.
+
 Build lokal, tes dan file Blueprint bukan bukti layanan Render sudah Live. URL hosting dan koneksi TiDB dari Render masih memerlukan hasil deploy serta pengujian di atas.
 
 ## Railway dengan Docker

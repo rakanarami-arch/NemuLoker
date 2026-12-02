@@ -1,3 +1,15 @@
+## Perbaikan query katalog TiDB - 2 Desember 2026
+
+Log tim membuktikan commit `6e2c965` berhasil build di Render, schema TiDB sinkron, server mendengarkan port 10000 dan layanan Live di `https://nemuloker.onrender.com`. Setelah startup, pembacaan katalog gagal dengan kode TiDB 1105 / Prisma P2010: `ON condition doesn't support subqueries yet`.
+
+Penyebab ada pada `jobs()`: pemilihan MIN(id) lokasi per lowongan memakai subquery berkorelasi di dalam JOIN ON. Query kini mengelompokkan lokasi dahulu dalam derived table, kemudian melakukan join kolom biasa. Semantik satu lokasi dengan ID terendah, lowongan tanpa lokasi, lokasi terkonfirmasi/belum terkonfirmasi, dan review sesuai versi tetap dijaga. Health check menggunakan query katalog yang sama dengan LIMIT 1 agar kegagalan pembacaan katalog menghasilkan status 503. Tidak ada perubahan schema, reset database, atau pengubahan data pada perbaikan ini.
+
+Validasi lokal: **53 tes Vitest lulus**, termasuk dua regresi SQL yang menjalankan query aktual pada SQLite in-memory dengan fixture tanpa lokasi, satu/beberapa lokasi, lokasi milik posisi lain dan beberapa versi review. SQLite memeriksa hasil query; bukan bukti kompatibilitas TiDB secara langsung. Lint, TypeScript dan build produksi dengan environment Render simulasi lulus. Verifikasi baca-saja langsung ke TiDB tidak berhasil dari jaringan agen. Hasil Render setelah patch tetap memerlukan push, redeploy, lalu smoke pada URL hosting.
+
+Batas JOIN ON TiDB dilaporkan upstream: https://github.com/pingcap/tidb/issues/69540.
+
+---
+
 ## Peralihan ke Render ? pembaruan 2 Desember 2026
 
 Tim memilih Render Web Service + TiDB existing. Paket XML/PDF sekarang terpasang dan lockfile telah diperbarui dari instalasi npm. PDF.js 6 tidak menyediakan `PDFDocumentProxy.destroy`; cleanup dipindahkan ke loading task yang memiliki API tersebut. Sesudah perbaikan, seluruh **48 tes Vitest dan 16 tes offline lulus**, termasuk DOCX, PDF berteks, PDF pindai, ekspor dan penilaian ulang dengan model terkontrol.

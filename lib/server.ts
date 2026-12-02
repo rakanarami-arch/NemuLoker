@@ -1,6 +1,7 @@
 import "server-only";
 import { readProfile } from "./profile-store";
 import { loadCatalogShifts } from "./catalog-shifts";
+import { catalogQuery } from "./catalog-query";
 import { cookies, headers } from "next/headers";
 import { createHash, randomBytes } from "node:crypto";
 import type { Profile, Job } from "./domain";
@@ -25,14 +26,7 @@ export const parse = <T>(v: unknown): T =>
   typeof v === "string" ? JSON.parse(v) : (v as T);
 export async function jobs(s?: DB): Promise<Job[]> {
   const connection = s ?? (await db());
-  const rows = await connection.rows(
-    `SELECT j.*, e.name AS company, e.verified, r.light,r.students,r.channel,
-    site.city,site.address,site.lat,site.lng,site.confirmed
-    FROM jobs j JOIN employers e ON j.employerId=e.id
-    LEFT JOIN job_reviews r ON r.jobId=j.id AND r.version=j.version
-    LEFT JOIN job_worksites site ON site.id=(SELECT MIN(ws.id) FROM job_worksites ws WHERE ws.jobId=j.id)
-    ORDER BY j.id`,
-  );
+  const rows = await connection.rows(catalogQuery);
   const shifts = rows.length ? await loadCatalogShifts(connection) : new Map();
   return rows.map(
     (r) =>
