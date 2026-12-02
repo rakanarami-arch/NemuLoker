@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { assertPageContent } from "./smoke-content.mjs";
 const base = new URL(process.argv[2] || process.env.DEPLOY_URL || "http://127.0.0.1:3000");
 if (base.pathname !== "/" || base.username || base.password) throw Error("Gunakan origin aplikasi tanpa path atau kredensial.");
-for (const pathname of ["/api/health", "/", "/lowongan", "/profil", "/template-cv", "/masuk", "/daftar", "/api/template/siswa-aktif", "/api/template/lulusan-baru"]) {
+for (const pathname of ["/api/health", "/", "/beranda", "/lowongan", "/tersimpan", "/lamaran", "/profil", "/template-cv", "/masuk", "/daftar", "/api/template/siswa-aktif", "/api/template/lulusan-baru"]) {
   const response = await fetch(new URL(pathname, base), { signal: AbortSignal.timeout(20000), redirect: "follow" });
   assert.equal(response.status, 200, pathname + " gagal: " + response.status);
   if (pathname === "/api/health") assert.deepEqual(await response.json(), { status: "ok" });
@@ -10,7 +11,7 @@ for (const pathname of ["/api/health", "/", "/lowongan", "/profil", "/template-c
     assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0, 2).toString(), "PK");
   } else {
     assert.match(response.headers.get("content-type"), /text\/html/);
-    assert.ok((await response.text()).includes("NemuLoker"));
+    assertPageContent(pathname, await response.text());
   }
   console.log("LULUS " + pathname);
 }

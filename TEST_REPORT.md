@@ -1,3 +1,13 @@
+## Pemeriksaan isi halaman dan tombol coba lagi - 2 Desember 2026
+
+Screenshot tim menunjukkan error boundary pada halaman publik/beranda dan pemberitahuan email nonaktif pada pendaftaran. Screenshot tidak membuktikan commit patch katalog telah aktif; pemeriksaan URL melalui alat web agen juga tidak berhasil. Tidak ada klaim situs sudah pulih hanya dari pemeriksaan lokal.
+
+Smoke kini mencakup `/beranda`, `/tersimpan`, dan `/lamaran`, serta memeriksa judul konten utama halaman katalog. Layout dengan merek NemuLoker tanpa isi atau halaman error tidak lagi diterima sebagai bukti konten berhasil dimuat. Tiga regresi smoke lulus; seluruh suite Vitest berjumlah **56 tes lulus**, lint dan TypeScript juga lulus.
+
+Error boundary memakai prop `retry` Next.js 16.4 untuk mengambil ulang dan merender konten server. Prop `reset` sebelumnya hanya membersihkan state tanpa mengambil ulang data. Teks tentang layanan lokal diganti dengan pesan yang sesuai untuk lokal maupun hosting. Pendaftaran tetap memerlukan email verifikasi; konfigurasi disabled tidak diubah dan tidak ada bypass verifikasi.
+
+---
+
 ## Perbaikan query katalog TiDB - 2 Desember 2026
 
 Log tim membuktikan commit `6e2c965` berhasil build di Render, schema TiDB sinkron, server mendengarkan port 10000 dan layanan Live di `https://nemuloker.onrender.com`. Setelah startup, pembacaan katalog gagal dengan kode TiDB 1105 / Prisma P2010: `ON condition doesn't support subqueries yet`.
