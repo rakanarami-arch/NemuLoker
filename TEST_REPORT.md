@@ -1,3 +1,15 @@
+## Aktivasi layanan pendukung - 2 Desember 2026
+
+Tim telah melaporkan seluruh smoke Render lulus, termasuk beranda, lowongan, simpanan, lamaran dan penolakan akses admin anonim. Uji CV production juga lulus untuk pembuatan DOCX, unggah/unduh identik, kepemilikan, penolakan penggantian rusak, PDF berteks, penolakan maintenance tanpa secret dan penghapusan fixture guest.
+
+Permintaan berikutnya adalah mengaktifkan seluruh fitur. Pemeriksaan konfigurasi privat menunjukkan email masih disabled tanpa API key/pengirim, dan AI masih 0 tanpa alamat/model server production. Nilai secret tidak ditampilkan dan kedua sakelar belum diubah tanpa layanan yang dapat dipakai. Keputusan privat/cloud serta kesiapan akun pengiriman masih menunggu tim.
+
+Perbaikan pendukung: ekspor Render kini dapat menyertakan kredensial Resend dan konfigurasi Ollama privat yang lengkap, menolak konfigurasi aktif setengah lengkap/localhost laptop, serta tetap membatasi allowlist secret. Perintah admin:production disediakan agar akun kurator dapat dibuat pada TiDB dari terminal tim tanpa shell Render dan tanpa menyimpan password. Tidak ada akun production yang dibuat oleh pemeriksaan ini.
+
+Validasi lokal: **60 tes Vitest, 5 tes email dengan respons provider terkontrol, lint dan TypeScript lulus**. Ini bukan bukti email sungguhan terkirim, AI online melakukan inferensi, atau admin baru sudah dibuat. Layanan eksternal dan autentikasi akun tim belum tersedia bagi agen.
+
+---
+
 ## Pemeriksaan isi halaman dan tombol coba lagi - 2 Desember 2026
 
 Screenshot tim menunjukkan error boundary pada halaman publik/beranda dan pemberitahuan email nonaktif pada pendaftaran. Screenshot tidak membuktikan commit patch katalog telah aktif; pemeriksaan URL melalui alat web agen juga tidak berhasil. Tidak ada klaim situs sudah pulih hanya dari pemeriksaan lokal.

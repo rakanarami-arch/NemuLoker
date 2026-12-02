@@ -52,7 +52,8 @@
     "diagnose:production": "node scripts/diagnose-production.mjs",
     "finish:release": "node scripts/finish-release.mjs",
     "test:cv-production": "node scripts/test-cv-production.mjs",
-    "prepare:render": "node scripts/prepare-render.mjs"
+    "prepare:render": "node scripts/prepare-render.mjs",
+    "admin:production": "node scripts/admin-production.mjs"
   },
   "dependencies": {
     "@xmldom/xmldom": "0.9.12",

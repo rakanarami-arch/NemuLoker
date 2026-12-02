@@ -19,11 +19,11 @@ export function replaceDatabasePassword(source, password) {
   return source.replace(/^DATABASE_URL=[^\r\n]*/m, () => "DATABASE_URL=" + url.toString());
 }
 
-export async function readSecret() {
+export async function readSecret(label = "Tempel password database terbaru dari TiDB, lalu Enter (teks disembunyikan): ") {
   if (!process.stdin.isTTY) throw Error("Jalankan langsung dari terminal interaktif agar password tidak ditampilkan.");
   const muted = new Writable({ write(_chunk, _encoding, done) { done(); } });
   const prompt = createInterface({ input: process.stdin, output: muted, terminal: true, historySize: 0 });
-  process.stdout.write("Tempel password database terbaru dari TiDB, lalu Enter (teks disembunyikan): ");
+  process.stdout.write(label);
   try {
     return await new Promise((resolveSecret, reject) => {
       let answered = false;

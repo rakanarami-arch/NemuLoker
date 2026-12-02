@@ -162,6 +162,38 @@ Jika log menampilkan TiDB 1105 `ON condition doesn't support subqueries yet`, gu
 
 Build lokal, tes dan file Blueprint bukan bukti layanan Render sudah Live. URL hosting dan koneksi TiDB dari Render masih memerlukan hasil deploy serta pengujian di atas.
 
+### Mengaktifkan email dan akun di Render
+
+Mode `disabled` tetap menyediakan guest. Untuk pendaftaran dan pemulihan publik dengan backend yang sudah ada, tim perlu akun Resend, API key untuk pengiriman, serta alamat pengirim pada domain yang telah diverifikasi. Domain bawaan `onrender.com` dikelola Render; pengaturan DNS domain pengirim memerlukan domain milik tim yang dapat dikelola. Pengirim percobaan `onboarding@resend.dev` hanya dapat mengirim ke alamat pemilik akun Resend, sehingga bukan pengganti pendaftaran publik. Sumber: https://resend.com/docs/knowledge-base/403-error-resend-dev-domain.
+
+Setelah pengirim siap, tambahkan langsung di Render Environment:
+
+```dotenv
+NEMU_MAIL_MODE=resend
+RESEND_API_KEY=ISI_SECARA_PRIVAT_DI_RENDER
+NEMU_MAIL_FROM=NemuLoker <no-reply@DOMAIN-PENGIRIM-TIM>
+```
+
+Simpan dan redeploy. Uji daftar memakai email milik penguji, buka tautan yang diterima, login, kemudian pemulihan sandi. Smoke membuka halaman `/daftar` saja; itu bukan bukti email berhasil dikirim. Jangan menonaktifkan verifikasi email atau menampilkan token verifikasi publik untuk melewati konfigurasi provider.
+
+Helper `renderEnvironment` sekarang mempertahankan key pengiriman ketika mode resend aktif, serta menolak konfigurasi setengah lengkap. CLI `prepare:render` tetap tidak menimpa file privat yang sudah ada. Pengubahan environment yang sudah dihosting dilakukan di dashboard Render.
+
+### AI CV online
+
+Model Ollama di laptop tidak otomatis tersedia bagi Render. Instance Render Free memiliki RAM 512 MB; model qwen3:4b yang digunakan tim perlu layanan inferensi terpisah. Pilihan saat ini tetap model privat sesuai security_NemuLoker.md. Untuk server privat yang dapat dijangkau aplikasi, isi `NEMU_AI_ENABLED=1`, `OLLAMA_NO_CLOUD=1`, `OLLAMA_MODEL`, dan `OLLAMA_BASE_URL`. Alamat localhost merujuk ke instance Render sendiri. Helper ekspor menolak localhost laptop serta endpoint publik untuk jalur ini.
+
+Menggunakan API AI cloud memerlukan keputusan tim mengenai provider, penjelasan/persetujuan pengguna dan penanganan data. Adapter Ollama saat ini belum mendukung cloud; mengganti BASE_URL saja tidak cukup, termasuk karena beberapa provider/model tidak mendukung keluaran JSON terstruktur yang diwajibkan rubrik. Jangan menyatakan AI online aktif sebelum inferensi sungguhan, revisi, ekspor dan penilaian ulang diuji.
+
+### Admin pada database production
+
+Akun lokal tidak otomatis disalin ke TiDB. Untuk membuat akun kurator pada TiDB production dari terminal tim, jalankan:
+
+```powershell
+npm.cmd run admin:production
+```
+
+Perintah membaca koneksi privat `.env.render-production`, meminta email serta sandi dua kali dengan input sandi disembunyikan, dan menjalankan pembuatan akun internal. Tidak memerlukan shell Render Free, tidak menulis password ke file/argumen, serta tidak mengirim email. Email yang sudah ada tidak ditimpa. Setelah berhasil, buka `/admin` pada domain Render dan daftarkan autentikator TOTP sebelum melakukan kurasi.
+
 ## Railway dengan Docker
 
 Dockerfile menyediakan Node.js 24 dan utilitas pendukung. Aplikasi memerlukan MariaDB, tidak dapat di-host sebagai static export.

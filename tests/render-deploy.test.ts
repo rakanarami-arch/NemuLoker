@@ -18,6 +18,20 @@ test("schema mode defaults to migrate and rejects accidental or destructive star
   for(const mode of ["reset","force-reset","push --accept-data-loss"])
     expect(()=>productionConfig({...source,DATABASE_SCHEMA_MODE:mode})).toThrow("DATABASE_SCHEMA_MODE");
 });
-test("Render export stops rather than omitting credentials for enabled external services",()=>{
-  expect(()=>renderEnvironment({...source,NEMU_AI_ENABLED:"1"})).toThrow("Helper ini");
+test("Render export stops rather than enabling AI without a reachable private model configuration",()=>{
+  expect(()=>renderEnvironment({...source,NEMU_AI_ENABLED:"1"})).toThrow("AI privat memerlukan");
+  expect(()=>renderEnvironment({...source,NEMU_AI_ENABLED:"1",OLLAMA_NO_CLOUD:"1",OLLAMA_MODEL:"model-uji",OLLAMA_BASE_URL:"http://127.0.0.1:11434"})).toThrow("localhost laptop");
+  expect(()=>renderEnvironment({...source,NEMU_AI_ENABLED:"1",OLLAMA_NO_CLOUD:"1",OLLAMA_MODEL:"model-uji",OLLAMA_BASE_URL:"https://public.example.test"})).toThrow("privat");
+});
+test("Render export includes active email credentials and a private model target without exporting unrelated secrets",()=>{
+  const configured={...source,NEMU_AI_ENABLED:"1",NEMU_MAIL_MODE:"resend",RESEND_API_KEY:"fixture-key",NEMU_MAIL_FROM:"Nemu <test@example.test>",OLLAMA_NO_CLOUD:"1",OLLAMA_MODEL:"model-uji",OLLAMA_BASE_URL:"http://10.1.2.3:11434"};
+  const values=parseEnv(renderEnvironment(configured));
+  for(const key of ["RESEND_API_KEY","NEMU_MAIL_FROM","OLLAMA_MODEL","OLLAMA_BASE_URL"])
+    expect(values[key]).toBe(configured[key as keyof typeof configured]);
+  expect(values.NEMU_AI_ENABLED).toBe("1");expect(values.NEMU_MAIL_MODE).toBe("resend");
+  expect(values).not.toHaveProperty("VERCEL_OIDC_TOKEN");
+});
+test("incomplete email configuration and multiline provider secrets are rejected before export",()=>{
+  expect(()=>renderEnvironment({...source,NEMU_MAIL_MODE:"resend"})).toThrow("RESEND_API_KEY");
+  expect(()=>renderEnvironment({...source,NEMU_MAIL_MODE:"resend",RESEND_API_KEY:"fixture\nINJECTED=1",NEMU_MAIL_FROM:"test@example.test"})).toThrow("satu baris");
 });
